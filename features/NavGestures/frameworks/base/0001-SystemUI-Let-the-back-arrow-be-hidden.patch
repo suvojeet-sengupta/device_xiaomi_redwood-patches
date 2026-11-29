@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Sun, 29 Nov 2026 18:32:44 +0000
+Subject: [PATCH] SystemUI: Let the back arrow be hidden
+
+Skip drawing the back gesture arrow while Settings.Secure
+back_gesture_arrow_hidden is 1. The back gesture itself keeps working.
+
+Change-Id: Ibbd2c118c346a978907cd29339f61496cab81465
+---
+ .../gestural/BackPanelController.kt              | 16 +++++++++++++++-
+ 1 file changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/BackPanelController.kt b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/BackPanelController.kt
+index b628a68b7..2aa3a5f0b 100644
+--- a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/BackPanelController.kt
++++ b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/BackPanelController.kt
+@@ -21,6 +21,8 @@ import android.graphics.Color
+ import android.graphics.Paint
+ import android.graphics.Point
+ import android.os.Handler
++import android.os.UserHandle
++import android.provider.Settings
+ import android.util.Log
+ import android.util.MathUtils
+ import android.view.Gravity
+@@ -80,6 +82,9 @@ private const val POP_ON_INACTIVE_VELOCITY = -1.5f
+ 
+ private const val DEBUG = false
+ 
++/** Settings.Secure key, 1 hides the back gesture arrow. */
++private const val BACK_GESTURE_ARROW_HIDDEN = "back_gesture_arrow_hidden"
++
+ class BackPanelController
+ @AssistedInject
+ constructor(
+@@ -625,6 +630,14 @@ constructor(
+         windowManager.removeView(mView)
+     }
+ 
++    private fun isArrowHidden(): Boolean =
++        Settings.Secure.getIntForUser(
++            mView.context.contentResolver,
++            BACK_GESTURE_ARROW_HIDDEN,
++            0,
++            UserHandle.USER_CURRENT,
++        ) == 1
++
+     override fun setIsLeftPanel(isLeftPanel: Boolean) {
+         mView.isLeftPanel = isLeftPanel
+         layoutParams.gravity =
+@@ -897,7 +910,8 @@ constructor(
+                 mView.isVisible = false
+             }
+             GestureState.ENTRY -> {
+-                mView.isVisible = true
++                // The gesture still goes back, only the arrow stays hidden
++                mView.isVisible = !isArrowHidden()
+ 
+                 updateRestingArrowDimens()
+                 gestureEntryTime = systemClock.uptimeMillis()

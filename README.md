@@ -22,16 +22,13 @@ A patch sits at the path of the project it applies to, for example
   no lock option. A locked app asks for the fingerprint or screen lock when
   it opens, and its notifications, recents, shortcuts and widgets stay
   hidden.
-- `BatteryInfo`: a Battery information section in Settings > Battery with
-  the battery's health, charge cycles, full charge and design capacity,
-  temperature and voltage.
 - `HideImeSpace`: a switch in Settings > System > Gestures > Navigation mode >
   gesture settings that removes the back and keyboard switch bar below the
   keyboard. From crDroid.
 - `NavGestures`: in Settings > System > Gestures > Navigation mode >
-  gesture settings, switches that hide the navigation handle and the back
-  gesture arrow, and back sensitivity sliders that use every level the
-  device defines (redwood adds two more sensitive ones).
+  gesture settings, a switch that hides the back gesture arrow, and back
+  sensitivity sliders that use every level the device defines (redwood
+  adds two more sensitive ones).
 - `LowPowerStandby`: a Low power standby switch in Settings > Battery. It
   stops background apps from holding wakelocks or using the network while
   the phone is idle; Play services push still gets through. The device tree
