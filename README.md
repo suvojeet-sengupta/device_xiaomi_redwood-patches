@@ -22,6 +22,11 @@ A patch sits at the path of the project it applies to, for example
   no lock option. A locked app asks for the fingerprint or screen lock when
   it opens, and its notifications, recents, shortcuts and widgets stay
   hidden.
+- `CompactRecentApps`: `config_defaultCompactThrottleMinOomAdj` sets the
+  lowest oom_adj a frozen cached app needs to be fully compacted, unless
+  DeviceConfig sets `compact_throttle_min_oom_adj`. The device tree raises
+  it so the most recently used apps aren't compacted and then faulted back
+  in when the user switches to them again.
 - `HideImeSpace`: a switch in Settings > System > Gestures > Navigation mode >
   gesture settings that removes the back and keyboard switch bar below the
   keyboard. From crDroid.

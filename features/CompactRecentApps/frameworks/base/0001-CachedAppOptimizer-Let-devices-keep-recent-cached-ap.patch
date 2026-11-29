@@ -1,0 +1,101 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Sun, 29 Nov 2026 19:14:20 +0000
+Subject: [PATCH] CachedAppOptimizer: Let devices keep recent cached apps out
+ of compaction
+
+Read the default for compact_throttle_min_oom_adj from
+config_defaultCompactThrottleMinOomAdj, so a device can raise it without
+DeviceConfig. A frozen cached app is only fully compacted when its
+oom_adj is at least this value; the stock 900 compacts every app as it
+is frozen, including the ones the user switches back to a few seconds
+later, which then fault everything back in. DeviceConfig still wins
+when it sets the key.
+
+Change-Id: I89a8a240aa94d53a1f1baf258f70ec9ec7ec443c
+---
+ core/res/res/values/config.xml                    |  7 +++++++
+ core/res/res/values/symbols.xml                   |  1 +
+ .../com/android/server/am/CachedAppOptimizer.java | 15 ++++++++++++---
+ 3 files changed, 20 insertions(+), 3 deletions(-)
+
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index 10613692a..4d1017448 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -7995,6 +7995,13 @@
+     <!-- How long to wait from eligible to freeze to freezing an app (milliseconds) -->
+     <integer name="config_defaultFreezerDebounceTimeout">10000</integer>
+ 
++    <!-- Lowest oom_adj a cached app needs for a full compaction when it is frozen, unless
++         DeviceConfig sets compact_throttle_min_oom_adj. 900 (CACHED_APP_MIN_ADJ) compacts every
++         cached app; a higher value leaves the most recently used ones in memory, so switching
++         back to them doesn't fault in everything that was just compacted. Values outside 900-999
++         fall back to 900. -->
++    <integer name="config_defaultCompactThrottleMinOomAdj">900</integer>
++
+     <!-- Whether contextual mode (e.g. Do Not Disturb Mode) sync is supported by this device. -->
+     <bool name="config_supportContextualModeSync">true</bool>
+ 
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index 118be776b..257f4e0e6 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -6566,6 +6566,7 @@
+ 
+   <!-- How long to wait from eligible to freeze to freezing an app (milliseconds) -->
+   <java-symbol type="integer" name="config_defaultFreezerDebounceTimeout" />
++  <java-symbol type="integer" name="config_defaultCompactThrottleMinOomAdj" />
+ 
+   <!-- Whether contextual mode (e.g. Do Not Disturb Mode) sync is supported by this device. -->
+   <java-symbol type="bool" name="config_supportContextualModeSync"/>
+diff --git a/services/core/java/com/android/server/am/CachedAppOptimizer.java b/services/core/java/com/android/server/am/CachedAppOptimizer.java
+index 8f0a95e78..77672a47d 100644
+--- a/services/core/java/com/android/server/am/CachedAppOptimizer.java
++++ b/services/core/java/com/android/server/am/CachedAppOptimizer.java
+@@ -565,6 +565,8 @@ public class CachedAppOptimizer {
+     @GuardedBy("mPhenotypeFlagLock")
+     @VisibleForTesting volatile long mCompactThrottleMinOomAdj =
+             DEFAULT_COMPACT_THROTTLE_MIN_OOM_ADJ;
++    // Device default for mCompactThrottleMinOomAdj, from config_defaultCompactThrottleMinOomAdj
++    @VisibleForTesting final long mDefaultCompactThrottleMinOomAdj;
+     @GuardedBy("mPhenotypeFlagLock")
+     @VisibleForTesting volatile long mCompactThrottleMaxOomAdj =
+             DEFAULT_COMPACT_THROTTLE_MAX_OOM_ADJ;
+@@ -672,6 +674,13 @@ public class CachedAppOptimizer {
+             com.android.internal.R.integer.config_defaultFreezerDebounceTimeout);
+         mFreezerDebounceTimeout = mDefaultFreezerDebounceTimeout;
+ 
++        final long minOomAdj = res.getInteger(
++            com.android.internal.R.integer.config_defaultCompactThrottleMinOomAdj);
++        mDefaultCompactThrottleMinOomAdj =
++            (minOomAdj < CACHED_APP_MIN_ADJ || minOomAdj > CACHED_APP_MAX_ADJ)
++                ? DEFAULT_COMPACT_THROTTLE_MIN_OOM_ADJ : minOomAdj;
++        mCompactThrottleMinOomAdj = mDefaultCompactThrottleMinOomAdj;
++
+         // This must be done exactly once, and as early as possible so that system_server can open
+         // the singleton binder netlink socket.  mBinderMonitorEnabled will be false in test
+         // processes, regardless of the flag.
+@@ -1123,7 +1132,7 @@ public class CachedAppOptimizer {
+             mCompactThrottleSomeFull = DEFAULT_COMPACT_THROTTLE_2;
+             mCompactThrottleFullSome = DEFAULT_COMPACT_THROTTLE_3;
+             mCompactThrottleFullFull = DEFAULT_COMPACT_THROTTLE_4;
+-            mCompactThrottleMinOomAdj = DEFAULT_COMPACT_THROTTLE_MIN_OOM_ADJ;
++            mCompactThrottleMinOomAdj = mDefaultCompactThrottleMinOomAdj;
+             mCompactThrottleMaxOomAdj = DEFAULT_COMPACT_THROTTLE_MAX_OOM_ADJ;
+         }
+     }
+@@ -1182,11 +1191,11 @@ public class CachedAppOptimizer {
+     @GuardedBy("mPhenotypeFlagLock")
+     private void updateMinOomAdjThrottle() {
+         mCompactThrottleMinOomAdj = DeviceConfig.getLong(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
+-            KEY_COMPACT_THROTTLE_MIN_OOM_ADJ, DEFAULT_COMPACT_THROTTLE_MIN_OOM_ADJ);
++            KEY_COMPACT_THROTTLE_MIN_OOM_ADJ, mDefaultCompactThrottleMinOomAdj);
+ 
+         // Should only compact cached processes.
+         if (mCompactThrottleMinOomAdj < CACHED_APP_MIN_ADJ) {
+-            mCompactThrottleMinOomAdj = DEFAULT_COMPACT_THROTTLE_MIN_OOM_ADJ;
++            mCompactThrottleMinOomAdj = mDefaultCompactThrottleMinOomAdj;
+         }
+     }
+ 
