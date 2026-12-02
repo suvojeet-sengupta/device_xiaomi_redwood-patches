@@ -68,3 +68,7 @@ A patch sits at the path of the project it applies to, for example
 - `TouchModes`: makes High touch polling rate in Settings > Display read
   the Goodix driver's "480HZ" right, and adds a Touch game mode switch
   below it. The device tree applies both to the touch controller.
+- `Updater`: PixelOS's Updater reads redwood's own update feed, `ota/` in the
+  device tree, instead of the official one. The device tree ships the app on
+  unofficial builds. A zip on the phone installs from its menu, Install local
+  update.
