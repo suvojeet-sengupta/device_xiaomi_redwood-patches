@@ -1,0 +1,51 @@
+From 51e36e647fa802b98618edc2a73830d8c011ce4f Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Wed, 2 Dec 2026 10:33:19 +0000
+Subject: [PATCH] Settings: Keep the launcher running when the keyboard bar
+ changes
+
+The overlay no longer touches config_imeDrawsImeNavBar, the value the
+launcher only reads when it creates the taskbar.
+---
+ .../gestures/ImeNavBarSpacePreferenceController.java  | 11 -----------
+ 1 file changed, 11 deletions(-)
+
+diff --git a/src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java b/src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java
+index 2b61d8b..dc00865 100644
+--- a/src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java
++++ b/src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java
+@@ -4,7 +4,6 @@
+ 
+ package com.android.settings.gestures;
+ 
+-import android.app.ActivityManager;
+ import android.content.Context;
+ import android.content.om.IOverlayManager;
+ import android.content.om.OverlayInfo;
+@@ -20,11 +19,6 @@ public class ImeNavBarSpacePreferenceController extends TogglePreferenceControll
+ 
+     private static final String TAG = "ImeNavBarSpace";
+     private static final String OVERLAY_PACKAGE = "com.android.systemui.overlay.imenavbarspace";
+-    // The launcher reads config_imeDrawsImeNavBar once when it creates the taskbar
+-    private static final String[] LAUNCHER_PACKAGES = {
+-            "com.google.android.apps.nexuslauncher",
+-            "com.android.launcher3",
+-    };
+ 
+     private final IOverlayManager mOverlayManager;
+ 
+@@ -56,11 +50,6 @@ public class ImeNavBarSpacePreferenceController extends TogglePreferenceControll
+             Log.e(TAG, "Failed to change " + OVERLAY_PACKAGE, e);
+             return false;
+         }
+-
+-        final ActivityManager am = mContext.getSystemService(ActivityManager.class);
+-        for (String pkg : LAUNCHER_PACKAGES) {
+-            am.forceStopPackage(pkg);
+-        }
+         return true;
+     }
+ 
+-- 
+2.43.0
+

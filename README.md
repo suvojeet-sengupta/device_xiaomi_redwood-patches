@@ -29,7 +29,8 @@ A patch sits at the path of the project it applies to, for example
   in when the user switches to them again.
 - `HideImeSpace`: a switch in Settings > System > Gestures > Navigation mode >
   gesture settings that removes the back and keyboard switch bar below the
-  keyboard. From crDroid.
+  keyboard. The IME leaves the bar out itself, so nothing else takes over
+  its buttons. Based on crDroid's.
 - `NavGestures`: in Settings > System > Gestures > Navigation mode >
   gesture settings, a switch that hides the back gesture arrow, and back
   sensitivity sliders that use every level the device defines (redwood

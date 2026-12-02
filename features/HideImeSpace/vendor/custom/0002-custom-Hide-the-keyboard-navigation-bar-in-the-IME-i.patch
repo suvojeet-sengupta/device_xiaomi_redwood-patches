@@ -1,0 +1,25 @@
+From 6c6d6404c4695b2f18e6865cd00a988e648635f1 Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Wed, 2 Dec 2026 10:33:16 +0000
+Subject: [PATCH] custom: Hide the keyboard navigation bar in the IME itself
+
+Set config_hideImeNavBar instead of turning off config_imeDrawsImeNavBar.
+With the latter, part of the keyboard above the gesture handle switched
+the language instead of taking the key.
+---
+ .../rro_packages/ImeNavBarSpaceOverlay/res/values/config.xml    | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/overlay/rro_packages/ImeNavBarSpaceOverlay/res/values/config.xml b/overlay/rro_packages/ImeNavBarSpaceOverlay/res/values/config.xml
+index 6e09d6e..e16713e 100644
+--- a/overlay/rro_packages/ImeNavBarSpaceOverlay/res/values/config.xml
++++ b/overlay/rro_packages/ImeNavBarSpaceOverlay/res/values/config.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <bool name="config_imeDrawsImeNavBar">false</bool>
++    <bool name="config_hideImeNavBar">true</bool>
+ </resources>
+-- 
+2.43.0
+

@@ -1,0 +1,98 @@
+From 9135d7b9ea27e2eae33f47a3b7abb22856413822 Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Wed, 2 Dec 2026 10:33:15 +0000
+Subject: [PATCH] InputMethodService: Let the IME navigation bar be left out
+
+config_hideImeNavBar makes the IME skip the bar with the back and IME
+switcher buttons that it draws itself. Turning off config_imeDrawsImeNavBar
+does that as well, but it also hands the buttons to whoever draws the
+system navigation bar, and with it off, taps on part of the keyboard
+switched the language instead of reaching the key.
+---
+ .../NavigationBarController.java              | 23 ++++++++++++++++++-
+ core/res/res/values/config.xml                |  4 ++++
+ core/res/res/values/symbols.xml               |  1 +
+ 3 files changed, 27 insertions(+), 1 deletion(-)
+
+diff --git a/core/java/android/inputmethodservice/NavigationBarController.java b/core/java/android/inputmethodservice/NavigationBarController.java
+index caf8ca94f..62cf8d1c1 100644
+--- a/core/java/android/inputmethodservice/NavigationBarController.java
++++ b/core/java/android/inputmethodservice/NavigationBarController.java
+@@ -67,6 +67,9 @@ final class NavigationBarController implements Window.DecorCallback,
+ 
+     private boolean mDestroyed = false;
+ 
++    /** Whether the system asked the IME to draw the IME navigation bar. */
++    private boolean mImeDrawsImeNavBarRequested;
++
+     /** Whether the IME navigation bar should be drawn. */
+     private boolean mImeDrawsImeNavBar;
+ 
+@@ -359,9 +362,26 @@ final class NavigationBarController implements Window.DecorCallback,
+         if (mDestroyed) {
+             return;
+         }
++        // The views are also recreated when an overlay changes config_hideImeNavBar.
++        final boolean drawsImeNavBar = shouldDrawImeNavBar();
++        if (mImeDrawsImeNavBar != drawsImeNavBar) {
++            mImeDrawsImeNavBar = drawsImeNavBar;
++            mService.mWindow.getWindow().getDecorView().getWindowInsetsController()
++                    .setImeCaptionBarInsetsHeight(getImeCaptionBarHeight(mImeDrawsImeNavBar));
++            if (!mImeDrawsImeNavBar) {
++                uninstallNavigationBarFrameIfNecessary();
++            }
++            notifyCustomImeSwitcherButtonRequestedVisible();
++        }
+         installNavigationBarFrameIfNecessary();
+     }
+ 
++    /** Whether to draw the IME navigation bar, given the request and the user's choice. */
++    private boolean shouldDrawImeNavBar() {
++        return mImeDrawsImeNavBarRequested && !mService.getResources().getBoolean(
++                com.android.internal.R.bool.config_hideImeNavBar);
++    }
++
+     void onDestroy() {
+         if (mDestroyed) {
+             return;
+@@ -413,8 +433,9 @@ final class NavigationBarController implements Window.DecorCallback,
+         }
+ 
+         final boolean prevShowImeSwitcherButtonInNavBar = showImeSwitcherButtonInNavBar();
+-        mImeDrawsImeNavBar =
++        mImeDrawsImeNavBarRequested =
+                 (navButtonFlags & InputMethodNavButtonFlags.IME_DRAWS_IME_NAV_BAR) != 0;
++        mImeDrawsImeNavBar = shouldDrawImeNavBar();
+         mShowImeSwitcherButton =
+                 (navButtonFlags & InputMethodNavButtonFlags.SHOW_IME_SWITCHER_BUTTON) != 0;
+         mImeSwitcherButtonEnabled =
+diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
+index 4d1017448..40c93f2f0 100644
+--- a/core/res/res/values/config.xml
++++ b/core/res/res/values/config.xml
+@@ -4705,6 +4705,10 @@
+     <!-- Controls whether the IME renders the back and IME switcher buttons or not. -->
+     <bool name="config_imeDrawsImeNavBar">false</bool>
+ 
++    <!-- Whether the IME leaves out the navigation bar it would render itself. Unlike turning off
++         config_imeDrawsImeNavBar, nothing else takes over its buttons. -->
++    <bool name="config_hideImeNavBar">false</bool>
++
+     <!-- Controls whether the side edge gestures can always trigger the transient nav bar to
+          show. -->
+     <bool name="config_navBarAlwaysShowOnSideEdgeGesture">false</bool>
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index 257f4e0e6..578c98991 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -3317,6 +3317,7 @@
+   <java-symbol type="bool" name="config_navBarCanMove" />
+   <java-symbol type="bool" name="config_navBarTapThrough" />
+   <java-symbol type="bool" name="config_imeDrawsImeNavBar" />
++  <java-symbol type="bool" name="config_hideImeNavBar" />
+   <java-symbol type="bool" name="config_navBarAlwaysShowOnSideEdgeGesture" />
+   <java-symbol type="bool" name="config_navBarNeedsScrim" />
+   <java-symbol type="bool" name="config_allowSeamlessRotationDespiteNavBarMoving" />
+-- 
+2.43.0
+
