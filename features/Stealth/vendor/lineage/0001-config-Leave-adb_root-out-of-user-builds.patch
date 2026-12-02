@@ -1,0 +1,29 @@
+From a9eab50ae0a29f35b3d40d90cf37b096c79dd622 Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Wed, 2 Dec 2026 13:46:15 +0000
+Subject: [PATCH] config: Leave adb_root out of user builds
+
+adbd can't run as root on a user build, so the service only sits there.
+Settings hides its switch when the service is missing.
+---
+ config/common.mk | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/config/common.mk b/config/common.mk
+index 8a3592a..66f4afd 100644
+--- a/config/common.mk
++++ b/config/common.mk
+@@ -252,8 +252,9 @@ PRODUCT_ARTIFACT_PATH_REQUIREMENT_ALLOWED_LIST += \
+ endif
+ 
+ # Root
+-PRODUCT_PACKAGES += \
++PRODUCT_PACKAGES_DEBUG += \
+     adb_root
++
+ ifneq ($(TARGET_BUILD_VARIANT),user)
+ ifeq ($(WITH_SU),true)
+ PRODUCT_PACKAGES += \
+-- 
+2.43.0
+

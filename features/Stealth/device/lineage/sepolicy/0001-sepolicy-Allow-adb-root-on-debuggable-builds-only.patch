@@ -1,0 +1,79 @@
+From 6ddc4400b0b262b01e1ce2386476d3bb109b1ed9 Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Wed, 2 Dec 2026 13:46:15 +0000
+Subject: [PATCH] sepolicy: Allow adb root on debuggable builds only
+
+adbd refuses to run as root when ro.debuggable is 0, so on user builds
+these rules serve nothing and only leave adbd able to call a root
+service, which detection apps look for. Keep the types, since the
+contexts name them, and drop the rules from user builds.
+---
+ common/private/adbd.te          |  7 +++++--
+ common/private/adbroot.te       | 23 +++++++++++++----------
+ common/private/system_server.te |  4 +++-
+ 3 files changed, 21 insertions(+), 13 deletions(-)
+
+diff --git a/common/private/adbd.te b/common/private/adbd.te
+index e5ef587..fecc628 100644
+--- a/common/private/adbd.te
++++ b/common/private/adbd.te
+@@ -1,2 +1,5 @@
+-allow adbd adbroot:binder call;
+-allow adbd adbroot_service:service_manager find;
++# adb root is for debuggable builds only
++userdebug_or_eng(`
++  allow adbd adbroot:binder call;
++  allow adbd adbroot_service:service_manager find;
++')
+diff --git a/common/private/adbroot.te b/common/private/adbroot.te
+index 828ce90..996a108 100644
+--- a/common/private/adbroot.te
++++ b/common/private/adbroot.te
+@@ -1,17 +1,20 @@
+ type adbroot, domain, coredomain;
+ type adbroot_exec, exec_type, file_type, system_file_type;
+ 
+-init_daemon_domain(adbroot)
++# adb root is for debuggable builds only
++userdebug_or_eng(`
++  init_daemon_domain(adbroot)
+ 
+-binder_use(adbroot)
+-binder_service(adbroot)
+-add_service(adbroot, adbroot_service)
++  binder_use(adbroot)
++  binder_service(adbroot)
++  add_service(adbroot, adbroot_service)
+ 
+-allow adbroot package_native_service:service_manager find;
+-binder_call(adbroot, system_server)
++  allow adbroot package_native_service:service_manager find;
++  binder_call(adbroot, system_server)
+ 
+-allow adbroot adbroot_data_file:dir rw_dir_perms;
+-allow adbroot adbroot_data_file:file create_file_perms;
++  allow adbroot adbroot_data_file:dir rw_dir_perms;
++  allow adbroot adbroot_data_file:file create_file_perms;
+ 
+-set_prop(adbroot, shell_prop)
+-set_prop(adbroot, ctl_adbd_prop)
++  set_prop(adbroot, shell_prop)
++  set_prop(adbroot, ctl_adbd_prop)
++')
+diff --git a/common/private/system_server.te b/common/private/system_server.te
+index d2fbdf5..242356e 100644
+--- a/common/private/system_server.te
++++ b/common/private/system_server.te
+@@ -1,6 +1,8 @@
+ allow system_server storage_stub_file:dir getattr;
+ 
+-allow system_server adbroot_service:service_manager find;
++userdebug_or_eng(`
++  allow system_server adbroot_service:service_manager find;
++')
+ 
+ # Use HALs
+ hal_client_domain(system_server, hal_lineage_health)
+-- 
+2.43.0
+
