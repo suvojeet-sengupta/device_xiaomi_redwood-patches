@@ -1,17 +1,17 @@
-From ed62bda5d74170a460b935bee5f8e4896ee96fd0 Mon Sep 17 00:00:00 2001
+From 331ae9c0ebc7e63f464fc8257b9b865bef2dae4b Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
-Date: Wed, 2 Dec 2026 10:05:54 +0000
+Date: Wed, 2 Dec 2026 10:11:28 +0000
 Subject: [PATCH] Updater: Read redwood's own update feed
 
 The official feed has no entry for an unofficial build. Read the feed and
-the changelog from the ota/ directory of the redwood device tree instead,
-on the branch net.pixelos.version names.
+the changelog from the ota branch of the redwood device tree instead, in
+the directory net.pixelos.version names.
 ---
  app/src/main/res/values/strings.xml | 4 ++--
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 967b9bd..8528f7f 100644
+index 967b9bd..052d8d2 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -19,8 +19,8 @@
@@ -20,8 +20,8 @@ index 967b9bd..8528f7f 100644
      <!-- Placeholders: {branch} is net.pixelos.version; {device} is ro.custom.device. -->
 -    <string name="updater_server_url" translatable="false">https://raw.githubusercontent.com/PixelOS-AOSP/official_devices/{branch}/API/updater/{device}.json</string>
 -    <string name="changelog_url" translatable="false">https://raw.githubusercontent.com/PixelOS-AOSP/official_devices/{branch}/API/updater/changelogs/{device}.md</string>
-+    <string name="updater_server_url" translatable="false">https://raw.githubusercontent.com/suvojeet-sengupta/device_xiaomi_redwood/{branch}/ota/{device}.json</string>
-+    <string name="changelog_url" translatable="false">https://raw.githubusercontent.com/suvojeet-sengupta/device_xiaomi_redwood/{branch}/ota/changelogs/{device}.md</string>
++    <string name="updater_server_url" translatable="false">https://raw.githubusercontent.com/suvojeet-sengupta/device_xiaomi_redwood/ota/{branch}/{device}.json</string>
++    <string name="changelog_url" translatable="false">https://raw.githubusercontent.com/suvojeet-sengupta/device_xiaomi_redwood/ota/{branch}/changelogs/{device}.md</string>
  
      <string name="verification_failed_notification">Verification failed</string>
      <string name="verifying_download_notification">Verifying update</string>
