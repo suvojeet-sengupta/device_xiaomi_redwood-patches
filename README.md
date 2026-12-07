@@ -39,6 +39,9 @@ A patch sits at the path of the project it applies to, for example
   stops background apps from holding wakelocks or using the network while
   the phone is idle; Play services push still gets through. The device tree
   marks the feature supported and leaves it off by default.
+- `Recovery`: recovery installs zips that are not signed with the build's
+  keys, such as AnyKernel3 kernels, instead of stopping on the signature
+  check. It still logs that the check failed.
 - `SecureLockscreen`: a Secure lock screen controls switch below Ignore
   window secure flags in the security settings. While the phone is locked
   with a PIN, pattern or password, the power menu stays closed and the

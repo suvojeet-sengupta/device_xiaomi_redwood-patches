@@ -1,0 +1,38 @@
+From ff6f043c1887e3108b7bd3d211307ce45c9565a9 Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Mon, 7 Dec 2026 10:39:42 +0000
+Subject: [PATCH] recovery: Install packages that fail signature verification
+
+Kernel zips such as AnyKernel3 are not signed with the build's keys, so
+recovery stopped on them, and with the text log hidden it did not even
+ask. Keep the check so the log still says it failed, but go on with the
+install.
+
+Change-Id: I8341c74b57b2cc50525110ede6d7101754b547ed
+---
+ install/install.cpp | 7 +++----
+ 1 file changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/install/install.cpp b/install/install.cpp
+index 2e8b7655..b5c16760 100644
+--- a/install/install.cpp
++++ b/install/install.cpp
+@@ -661,12 +661,11 @@ static InstallResult VerifyAndInstallPackage(Package* package, bool* wipe_cache,
+   ui->SetProgressType(RecoveryUI::DETERMINATE);
+   ui->ShowProgress(VERIFICATION_PROGRESS_FRACTION, VERIFICATION_PROGRESS_TIME);
+ 
+-  // Verify package.
++  // Verify package. Zips that are not signed with the build's keys, such as
++  // AnyKernel3 kernels, are installed anyway.
+   if (!verify_package(package, ui)) {
+     log_buffer->push_back(android::base::StringPrintf("error: %d", kZipVerificationFailure));
+-    if (!ui->IsTextVisible() || !ask_to_continue_unverified(ui->GetDevice())) {
+-        return INSTALL_CORRUPT;
+-    }
++    ui->Print("Package is not signed with this build's keys, installing anyway.\n");
+   }
+ 
+   // Verify and install the contents of the package.
+-- 
+2.43.0
+
