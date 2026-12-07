@@ -75,4 +75,5 @@ A patch sits at the path of the project it applies to, for example
 - `Updater`: PixelOS's Updater reads redwood's own update feed, the `ota` branch
   of the device tree repo, instead of the official one. The device tree ships the app on
   unofficial builds. A zip on the phone installs from its menu, Install local
-  update.
+  update. The changelog is shown for downloaded and installing updates too,
+  not only for ones the feed offers.

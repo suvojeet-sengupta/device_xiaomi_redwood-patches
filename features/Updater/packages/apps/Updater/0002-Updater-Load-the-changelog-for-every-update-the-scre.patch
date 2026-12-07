@@ -1,0 +1,41 @@
+From 046cd281da1e36e4104f2217e84be86661f8284d Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Mon, 7 Dec 2026 10:44:59 +0000
+Subject: [PATCH] Updater: Load the changelog for every update the screen shows
+
+The changelog was only fetched when an update came from the feed. A
+downloaded or installing update is shown too, after the app is reopened
+or the feed has moved on, and its changelog stayed blank.
+
+Change-Id: I5c6a3c5e66a8755a64d5fd0aaf2157464a546279
+---
+ app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt b/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
+index 5dbd80d..e544bbe 100644
+--- a/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
++++ b/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
+@@ -69,7 +69,9 @@ class UpdatesViewModel(
+         viewModelScope.launch {
+             repository.observeLocalUpdates().collect { updates ->
+                 _uiState.update { it.copy(updates = updates) }
+-                if (updates.any { it.isAvailableOnline }) {
++                // The screen shows downloaded and installing updates too,
++                // not only ones from the feed.
++                if (updates.isNotEmpty()) {
+                     loadChangelog()
+                 }
+             }
+@@ -100,7 +102,7 @@ class UpdatesViewModel(
+                     appStateRepository.setLastCheckedTimestamp(fetchedAt)
+                 }
+                 _uiState.update { it.copy(isCheckingForUpdates = false) }
+-                if (_uiState.value.updates.any { it.isAvailableOnline }) {
++                if (_uiState.value.updates.isNotEmpty()) {
+                     loadChangelog()
+                 }
+             } catch (e: Exception) {
+-- 
+2.43.0
+
