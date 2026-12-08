@@ -6,11 +6,37 @@
 # features in features/<name>/ and are applied after the fixes, in name
 # order. Patches that are already applied are skipped, so this is safe to
 # run on every envsetup.
+#
+# The patches only fit PixelOS. On any other ROM nothing is applied and the
+# tree builds as it is. Set REDWOOD_PIXELOS=1 or 0 to override the check.
 
 redwood_apply_patches() {
     local top="${T:-$(gettop)}"
     local repo="$top/device/xiaomi/redwood-patches"
-    local patches patch dir subject
+    local patches patch dir subject pixelos=0
+
+    case "$REDWOOD_PIXELOS" in
+    1|0)
+        pixelos="$REDWOOD_PIXELOS"
+        ;;
+    "")
+        # PixelOS syncs from PixelOS-AOSP, ships its Updater as net.pixelos.ota
+        # and sets net.pixelos.version in vendor/custom
+        if grep -rqs "PixelOS-AOSP" "$top/.repo/manifests/" ||
+                [ -d "$top/packages/apps/Updater/app/src/main/java/net/pixelos" ] ||
+                grep -rqs "net.pixelos.version" "$top/vendor/custom/config/"; then
+            pixelos=1
+        fi
+        ;;
+    *)
+        echo "redwood: unknown REDWOOD_PIXELOS '$REDWOOD_PIXELOS', use 1 or 0" >&2
+        return 1
+        ;;
+    esac
+    if [ "$pixelos" != 1 ]; then
+        echo "redwood: not a PixelOS tree, skipping the PixelOS patches" >&2
+        return 0
+    fi
 
     echo "redwood: applying the PixelOS patches" >&2
 
