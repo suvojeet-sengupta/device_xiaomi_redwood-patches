@@ -1,0 +1,38 @@
+518fb3d sepolicy: Declare the adbroot domain on debuggable builds only
+ff52c2f sepolicy: Allow adb root on debuggable builds only
+From 518fb3d9eafb34d2e2d65a38eda3e79b8c9bac6f Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Sat, 12 Dec 2026 01:09:41 +0000
+Subject: [PATCH] sepolicy: Declare the adbroot domain on debuggable builds
+ only
+
+The rules that use the adbroot domain are already kept out of user
+builds, but the type itself was still declared, so u:r:adbroot:s0 is
+a valid context on user builds and detection apps that probe for it
+report a dirty policy. No context file names the domain, so declare it
+with its rules. adbroot_exec and the other types stay, since the
+contexts name them.
+
+Change-Id: I41cf70d1cf04b175936a7eb8def22eb30a2c779a
+---
+ common/private/adbroot.te | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/common/private/adbroot.te b/common/private/adbroot.te
+index 996a108..e7d9a32 100644
+--- a/common/private/adbroot.te
++++ b/common/private/adbroot.te
+@@ -1,8 +1,9 @@
+-type adbroot, domain, coredomain;
+ type adbroot_exec, exec_type, file_type, system_file_type;
+ 
+ # adb root is for debuggable builds only
+ userdebug_or_eng(`
++  type adbroot, domain, coredomain;
++
+   init_daemon_domain(adbroot)
+ 
+   binder_use(adbroot)
+-- 
+2.43.0
+

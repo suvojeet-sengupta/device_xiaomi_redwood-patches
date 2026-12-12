@@ -75,6 +75,8 @@ A patch sits at the path of the project it applies to, for example
   into the window manager, so apps keep the FLAG_SECURE they set. A
   BuildFingerprint/BuildDesc override of `self` makes the build compose
   them from its own fields; the device tree uses it.
+  User builds leave out adb root and its SELinux domain, so the
+  `u:r:adbroot:s0` context that detection apps probe for doesn't exist.
 - `TouchModes`: makes High touch polling rate in Settings > Display read
   the Goodix driver's "480HZ" right, and adds a Touch game mode switch
   below it. The device tree applies both to the touch controller.
