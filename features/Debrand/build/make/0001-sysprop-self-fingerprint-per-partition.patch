@@ -1,0 +1,40 @@
+From 0b50c43eafd2144bc5693c0836002e54dde404e8 Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Sat, 12 Dec 2026 00:29:49 +0000
+Subject: [PATCH] sysprop: Teach the per-partition fingerprint the "self"
+ override
+
+The common build-prop writer only knew the real fingerprint, so a
+partition whose BuildFingerprint was overridden to "self" (vendor, which
+build.prop is written by make, not soong) wrote the literal string
+ro.vendor.build.fingerprint=self. Compose "self" the same way soong
+does, from the brand, product, device, release, id, incremental, variant
+and tags, so every partition carries the same real fingerprint.
+
+Change-Id: I1955c146751d278d0e2550ff21b87ad830bf84c6
+---
+ core/sysprop.mk | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/core/sysprop.mk b/core/sysprop.mk
+index 04bc273..cb47b4a 100644
+--- a/core/sysprop.mk
++++ b/core/sysprop.mk
+@@ -70,6 +70,14 @@ define generate-common-build-props
+     )\
+     echo "ro.$(1).build.date=`$(DATE_FROM_FILE)`" >> $(2);\
+     echo "ro.$(1).build.date.utc=`$(DATE_FROM_FILE) +%s`" >> $(2);\
++    if [[ $(BUILD_NUMBER_FROM_FILE) =~ ^eng\. ]]; then \
++        incremental=`$(DATE_FROM_FILE) +%s`;\
++    else \
++        incremental=$(BUILD_NUMBER_FROM_FILE);\
++    fi; \
++    if [ "$${BuildFingerprint}" = self ]; then \
++        BuildFingerprint="$(PRODUCT_BRAND)/$${DeviceProduct:-$(TARGET_PRODUCT)}/$${DeviceName:-$(TARGET_DEVICE)}:$(PLATFORM_VERSION_LAST_STABLE)/$(BUILD_ID)/$${incremental}:$(TARGET_BUILD_VARIANT)/$(BUILD_VERSION_TAGS)";\
++    fi; \
+     echo "ro.$(1).build.fingerprint?=$${BuildFingerprint:-$(BUILD_FINGERPRINT_FROM_FILE)}" >> $(2);\
+     echo "ro.$(1).build.id?=$(BUILD_ID)" >> $(2);\
+     echo "ro.$(1).build.uuid?=$(BUILD_UUID_FROM_FILE)" >> $(2);\
+-- 
+2.43.0
+

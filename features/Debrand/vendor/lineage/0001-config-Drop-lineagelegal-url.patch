@@ -1,0 +1,31 @@
+From 5d4dda1d9178489ed383e6d0e6d33fc954be82ec Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Sat, 12 Dec 2026 00:18:19 +0000
+Subject: [PATCH] config: Drop ro.lineagelegal.url
+
+Nothing in the tree reads it; it only tells apps that read system
+properties that the ROM is LineageOS based.
+
+Change-Id: I1682bc9170c4b0c22a8fb4e35bff496ccc97462f
+---
+ config/common_mobile.mk | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/config/common_mobile.mk b/config/common_mobile.mk
+index 5c9ccfa..88826a9 100644
+--- a/config/common_mobile.mk
++++ b/config/common_mobile.mk
+@@ -62,10 +62,6 @@ PRODUCT_PACKAGES += \
+ PRODUCT_COPY_FILES += \
+     frameworks/native/data/etc/android.software.freeform_window_management.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/android.software.freeform_window_management.xml
+ 
+-# Legal
+-PRODUCT_PRODUCT_PROPERTIES += \
+-    ro.lineagelegal.url=https://lineageos.org/legal
+-
+ # Media
+ PRODUCT_PRODUCT_PROPERTIES += \
+     media.recorder.show_manufacturer_and_model=true
+-- 
+2.43.0
+

@@ -1,0 +1,62 @@
+From 09f79e595cb2b616b52298f0f09b74dca29e6911 Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Sat, 12 Dec 2026 00:18:19 +0000
+Subject: [PATCH] gen_build_prop: Keep the system fingerprint and flavor in
+ step with overrides
+
+With BuildFingerprint overridden, the system partition still wrote its
+own fingerprint from the build number, eng.<user> on a local build, so
+ro.system.build.fingerprint disagreed with ro.build.fingerprint and
+named whoever built it. Use the overridden fingerprint there too.
+
+ro.build.flavor was worked out before the overrides, so a device that
+overrides DeviceProduct still reported the lunch product (for example
+custom_redwood-user) in its product partition. Work it out again after
+the overrides, unless BuildFlavor itself is overridden.
+
+Change-Id: Iffd1e15faf0dacbd97f91a1e9a7bca4cfc1e8d0d
+---
+ scripts/gen_build_prop.py | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/scripts/gen_build_prop.py b/scripts/gen_build_prop.py
+index 6f6309b..ebf21ed 100644
+--- a/scripts/gen_build_prop.py
++++ b/scripts/gen_build_prop.py
+@@ -64,6 +64,8 @@ def override_config(config):
+         print(f"Key \"{key}\" isn't a valid prop override", file=sys.stderr)
+         sys.exit(1)
+       config[key] = value
++    return set(props_overrides)
++  return set()
+ 
+ def parse_args():
+   """Parse commandline arguments."""
+@@ -137,7 +139,8 @@ def parse_args():
+   if config["BuildNumber"].startswith("eng."):
+     config["BuildNumber"] = config["DateUtc"]
+ 
+-  override_config(config)
++  args_fingerprint = config["BuildFingerprint"]
++  overridden = override_config(config)
+ 
+   # "self" composes the fingerprint and description from the brand, name, device, release,
+   # id, incremental, type and tags this build reports, so they agree with Build.* on the device.
+@@ -152,6 +155,14 @@ def parse_args():
+         f"{config['Platform_version_last_stable']} {config['BuildId']} "
+         f"{config['BuildNumber']} {config['BuildVersionTags']}")
+ 
++  if config["BuildFingerprint"] != args_fingerprint:
++    # The system partition writes its own fingerprint from the build number
++    # (eng.<user> on a local build), which no longer matches the one above.
++    config["BuildSystemFingerprint"] = config["BuildFingerprint"]
++  if "BuildFlavor" not in overridden:
++    # The flavor was worked out before DeviceProduct was overridden.
++    config["BuildFlavor"] = get_build_flavor(config)
++
+   append_additional_system_props(args)
+   append_additional_vendor_props(args)
+   append_additional_product_props(args)
+-- 
+2.43.0
+

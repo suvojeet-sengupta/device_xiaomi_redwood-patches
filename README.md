@@ -61,6 +61,12 @@ A patch sits at the path of the project it applies to, for example
 - `SoundTile`: a Sound quick settings tile that moves the ringer from ring
   to vibrate to silent on each tap and opens the sound settings on a long
   press.
+- `Debrand`: removes traces that name the build or mark it LineageOS based.
+  A local build no longer writes the account and machine into ro.build.user
+  and ro.build.host (builder / android-build), every partition carries the
+  same real fingerprint instead of eng.<user> on system or the literal
+  "self" on vendor, ro.build.flavor follows the device product, and
+  ro.lineagelegal.url is dropped.
 - `Stealth`: keeps detection apps from tripping on the ROM itself.
   Hide developer options from apps (on by default, below Secure lock screen
   controls) has the settings provider report developer options, USB and
