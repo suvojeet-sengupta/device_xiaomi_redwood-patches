@@ -1,0 +1,575 @@
+From f5da9845c0f33ce764575e79508a2ed0f974285d Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Sun, 13 Dec 2026 13:08:59 +0000
+Subject: [PATCH] Updater: Show the maintainer, a donate button and the
+ changelog always
+
+The screen only showed the changelog next to an offered update, and said
+nothing about who builds the ROM.
+
+Read info/{device}.json next to the update feed and show it at the bottom
+of every screen: "Maintained by" with a link, a Donate button, a Markdown
+notice and up to six links, together with the installed build and kernel.
+Every field is optional and only https links are kept, so the card shows
+only what the file sets. The file is read again on each update check, and
+a missing file shows nothing.
+
+Show the latest changelog when no update is offered too, and refresh it on
+each check instead of keeping the first one loaded.
+
+Change-Id: Ie39dda99b8622b1847d12d0aa28791172b4f7b9e
+---
+ .../net/pixelos/ota/UpdaterApplication.kt     |   2 +
+ .../pixelos/ota/UpdatesScaffoldActivity.kt    |   1 +
+ .../java/net/pixelos/ota/UpdatesViewModel.kt  |  51 ++++--
+ .../pixelos/ota/data/ChangelogRepository.kt   |   4 +-
+ .../net/pixelos/ota/data/RomInfoRepository.kt | 110 +++++++++++
+ .../net/pixelos/ota/ui/SystemUpdateScreen.kt  | 172 ++++++++++++++++++
+ app/src/main/res/values/strings.xml           |   7 +
+ 7 files changed, 332 insertions(+), 15 deletions(-)
+ create mode 100644 app/src/main/java/net/pixelos/ota/data/RomInfoRepository.kt
+
+diff --git a/app/src/main/java/net/pixelos/ota/UpdaterApplication.kt b/app/src/main/java/net/pixelos/ota/UpdaterApplication.kt
+index 75a702d..206891d 100644
+--- a/app/src/main/java/net/pixelos/ota/UpdaterApplication.kt
++++ b/app/src/main/java/net/pixelos/ota/UpdaterApplication.kt
+@@ -13,6 +13,7 @@ import kotlinx.coroutines.MainScope
+ import kotlinx.coroutines.launch
+ import net.pixelos.ota.data.AppStateRepository
+ import net.pixelos.ota.data.ChangelogRepository
++import net.pixelos.ota.data.RomInfoRepository
+ import net.pixelos.ota.data.UpdatesRepository
+ import net.pixelos.ota.data.UserPreferencesRepository
+ import net.pixelos.ota.data.source.local.UpdatesDatabase
+@@ -37,6 +38,7 @@ class UpdaterApplication : Application() {
+     val notificationHelper by lazy { NotificationHelper(applicationContext) }
+     val appStateRepository by lazy { AppStateRepository(applicationContext) }
+     val changelogRepository by lazy { ChangelogRepository(applicationContext) }
++    val romInfoRepository by lazy { RomInfoRepository(applicationContext) }
+     val userPreferencesRepository by lazy { UserPreferencesRepository(applicationContext) }
+     val updatesRepository by lazy {
+         UpdatesRepository(
+diff --git a/app/src/main/java/net/pixelos/ota/UpdatesScaffoldActivity.kt b/app/src/main/java/net/pixelos/ota/UpdatesScaffoldActivity.kt
+index 867683e..d6d0d83 100644
+--- a/app/src/main/java/net/pixelos/ota/UpdatesScaffoldActivity.kt
++++ b/app/src/main/java/net/pixelos/ota/UpdatesScaffoldActivity.kt
+@@ -213,6 +213,7 @@ private fun UpdatesScaffoldContent(
+         onPreferencesClick = onPreferencesClick,
+         updateItem = if (isBusy) null else activeItem,
+         changelogState = uiState.changelogState,
++        romInfo = uiState.romInfo,
+         onUpdateAction = { action ->
+             val item = activeItem
+             val controller = updaterController
+diff --git a/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt b/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
+index e544bbe..6df1fe8 100644
+--- a/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
++++ b/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
+@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
+ import kotlinx.coroutines.flow.update
+ import kotlinx.coroutines.launch
+ import net.pixelos.ota.data.ChangelogState
++import net.pixelos.ota.data.RomInfo
+ import net.pixelos.ota.data.Update
+ import net.pixelos.ota.updatescheck.UpdatesCheckModel
+ import net.pixelos.ota.updatescheck.UpdatesCheckState
+@@ -35,6 +36,7 @@ class UpdatesViewModel(
+         val lastCheckedTimestamp: Long = 0L,
+         val hasUpdateCheckFailed: Boolean = false,
+         val changelogState: ChangelogState = ChangelogState.Idle,
++        val romInfo: RomInfo = RomInfo(),
+     ) {
+         val updatesCheckModel = UpdatesCheckModel(
+             state = when {
+@@ -56,8 +58,10 @@ class UpdatesViewModel(
+     private val repository = updaterApplication.updatesRepository
+     private val appStateRepository = updaterApplication.appStateRepository
+     private val changelogRepository = updaterApplication.changelogRepository
++    private val romInfoRepository = updaterApplication.romInfoRepository
+     private val networkMonitor = updaterApplication.networkMonitor
+     private var changelogJob: Job? = null
++    private var romInfoJob: Job? = null
+ 
+     init {
+         viewModelScope.launch {
+@@ -69,11 +73,6 @@ class UpdatesViewModel(
+         viewModelScope.launch {
+             repository.observeLocalUpdates().collect { updates ->
+                 _uiState.update { it.copy(updates = updates) }
+-                // The screen shows downloaded and installing updates too,
+-                // not only ones from the feed.
+-                if (updates.isNotEmpty()) {
+-                    loadChangelog()
+-                }
+             }
+         }
+ 
+@@ -82,6 +81,12 @@ class UpdatesViewModel(
+                 .distinctUntilChangedBy { it.isOnline }
+                 .collect { networkState ->
+                     _uiState.update { it.copy(isOnline = networkState.isOnline) }
++                    // The changelog and the maintainer's info show on every
++                    // screen, with or without an update; retry once online.
++                    if (networkState.isOnline) {
++                        loadChangelog()
++                        loadRomInfo()
++                    }
+                 }
+         }
+     }
+@@ -102,9 +107,10 @@ class UpdatesViewModel(
+                     appStateRepository.setLastCheckedTimestamp(fetchedAt)
+                 }
+                 _uiState.update { it.copy(isCheckingForUpdates = false) }
+-                if (_uiState.value.updates.isNotEmpty()) {
+-                    loadChangelog()
+-                }
++                // A check may find a new build: read its changelog and the
++                // info again instead of keeping what was loaded before.
++                loadChangelog(force = true)
++                loadRomInfo(force = true)
+             } catch (e: Exception) {
+                 Log.e(TAG, "Failed to fetch updates", e)
+                 _uiState.update {
+@@ -117,21 +123,40 @@ class UpdatesViewModel(
+         }
+     }
+ 
+-    private fun loadChangelog() {
++    private fun loadChangelog(force: Boolean = false) {
+         if (changelogJob?.isActive == true ||
+-            _uiState.value.changelogState is ChangelogState.Loaded
++            (!force && _uiState.value.changelogState is ChangelogState.Loaded)
+         ) {
+             return
+         }
+         changelogJob = viewModelScope.launch {
+-            _uiState.update { it.copy(changelogState = ChangelogState.Loading) }
++            // A refresh keeps the changelog on screen until the new one is in.
++            if (_uiState.value.changelogState !is ChangelogState.Loaded) {
++                _uiState.update { it.copy(changelogState = ChangelogState.Loading) }
++            }
+             val state = try {
+-                ChangelogState.Loaded(changelogRepository.fetchChangelog())
++                ChangelogState.Loaded(changelogRepository.fetchChangelog(refresh = force))
+             } catch (e: Exception) {
+                 Log.e(TAG, "Failed to fetch changelog", e)
+-                ChangelogState.Error
++                // A failed refresh keeps the changelog that was loaded.
++                _uiState.value.changelogState as? ChangelogState.Loaded ?: ChangelogState.Error
+             }
+             _uiState.update { it.copy(changelogState = state) }
+         }
+     }
++
++    private fun loadRomInfo(force: Boolean = false) {
++        if (romInfoJob?.isActive == true || (!force && !_uiState.value.romInfo.isEmpty)) {
++            return
++        }
++        romInfoJob = viewModelScope.launch {
++            try {
++                val info = romInfoRepository.fetchRomInfo()
++                _uiState.update { it.copy(romInfo = info) }
++            } catch (e: Exception) {
++                // Keep whatever was shown before; the info is optional.
++                Log.e(TAG, "Failed to fetch ROM info", e)
++            }
++        }
++    }
+ }
+diff --git a/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt b/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt
+index 60e2fa4..e04a72e 100644
+--- a/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt
++++ b/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt
+@@ -34,14 +34,14 @@ class ChangelogRepository(private val context: Context) {
+     @Volatile
+     private var cachedMarkdown: String? = null
+ 
+-    suspend fun fetchChangelog(): String = withContext(Dispatchers.IO) {
++    suspend fun fetchChangelog(refresh: Boolean = false): String = withContext(Dispatchers.IO) {
+         val device = DeviceInfoUtils.device
+         val branch = DeviceInfoUtils.otaBranch
+         require(device.isNotBlank()) { "Missing ro.custom.device" }
+         require(branch.isNotBlank()) { "Missing net.pixelos.version" }
+ 
+         val key = "$branch/$device"
+-        if (cachedKey == key) {
++        if (!refresh && cachedKey == key) {
+             cachedMarkdown?.let { return@withContext it }
+         }
+ 
+diff --git a/app/src/main/java/net/pixelos/ota/data/RomInfoRepository.kt b/app/src/main/java/net/pixelos/ota/data/RomInfoRepository.kt
+new file mode 100644
+index 0000000..f5a2def
+--- /dev/null
++++ b/app/src/main/java/net/pixelos/ota/data/RomInfoRepository.kt
+@@ -0,0 +1,110 @@
++/*
++ * SPDX-FileCopyrightText: 2026 PixelOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++@file:OptIn(ExperimentalSerializationApi::class)
++
++package net.pixelos.ota.data
++
++import android.content.Context
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++import kotlinx.serialization.ExperimentalSerializationApi
++import kotlinx.serialization.SerialName
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonIgnoreUnknownKeys
++import net.pixelos.ota.R
++import net.pixelos.ota.deviceinfo.DeviceInfoUtils
++import okhttp3.OkHttpClient
++import okhttp3.Request
++import java.io.IOException
++import java.net.URI
++import java.util.concurrent.TimeUnit
++
++/**
++ * What the maintainer publishes about the ROM next to the update feed: who
++ * maintains it, where to donate, useful links and a notice. The screen shows
++ * it whether or not an update is offered.
++ */
++@Suppress("PROVIDED_RUNTIME_TOO_LOW")
++@Serializable
++@JsonIgnoreUnknownKeys
++data class RomInfo(
++    @SerialName("maintainer") val maintainer: String = "",
++    @SerialName("maintainer_url") val maintainerUrl: String = "",
++    @SerialName("donate_url") val donateUrl: String = "",
++    @SerialName("notice") val notice: String = "",
++    @SerialName("links") val links: List<RomInfoLink> = emptyList(),
++) {
++    val isEmpty: Boolean
++        get() = maintainer.isBlank() && donateUrl.isBlank() &&
++                notice.isBlank() && links.isEmpty()
++}
++
++@Suppress("PROVIDED_RUNTIME_TOO_LOW")
++@Serializable
++@JsonIgnoreUnknownKeys
++data class RomInfoLink(
++    @SerialName("title") val title: String,
++    @SerialName("url") val url: String,
++)
++
++class RomInfoRepository(private val context: Context) {
++    private val client = OkHttpClient.Builder()
++        .callTimeout(10, TimeUnit.SECONDS)
++        .followRedirects(false)
++        .build()
++
++    private val json = Json { ignoreUnknownKeys = true }
++
++    suspend fun fetchRomInfo(): RomInfo = withContext(Dispatchers.IO) {
++        val device = DeviceInfoUtils.device
++        val branch = DeviceInfoUtils.otaBranch
++        require(device.isNotBlank()) { "Missing ro.custom.device" }
++        require(branch.isNotBlank()) { "Missing net.pixelos.version" }
++
++        val url = context.getString(R.string.rom_info_url)
++            .replace("{branch}", branch)
++            .replace("{device}", device)
++        require(url.startsWith("https://")) { "ROM info URL must use HTTPS" }
++
++        val body = client.newCall(Request.Builder().url(url).build()).execute().use { response ->
++            // No file published: nothing to show.
++            if (response.code == 404) return@withContext RomInfo()
++            if (!response.isSuccessful) {
++                throw IOException("Unexpected ROM info HTTP status: ${response.code}")
++            }
++            val responseBody = response.body ?: throw IOException("Empty ROM info response")
++            val bytes = responseBody.source().readByteArray(MAX_RESPONSE_BYTES + 1)
++            if (bytes.size > MAX_RESPONSE_BYTES) {
++                throw IOException("ROM info exceeds $MAX_RESPONSE_BYTES bytes")
++            }
++            bytes.decodeToString()
++        }
++
++        json.decodeFromString<RomInfo>(body).sanitized()
++    }
++
++    // Only https links are opened; anything else in the file is dropped.
++    private fun RomInfo.sanitized() = copy(
++        maintainer = maintainer.trim(),
++        maintainerUrl = maintainerUrl.trim().takeIf { isHttps(it) }.orEmpty(),
++        donateUrl = donateUrl.trim().takeIf { isHttps(it) }.orEmpty(),
++        notice = notice.trim(),
++        links = links
++            .filter { it.title.isNotBlank() && isHttps(it.url) }
++            .map { it.copy(title = it.title.trim(), url = it.url.trim()) }
++            .take(MAX_LINKS),
++    )
++
++    private fun isHttps(url: String) = runCatching {
++        URI(url.trim()).scheme.equals("https", ignoreCase = true)
++    }.getOrDefault(false)
++
++    private companion object {
++        const val MAX_RESPONSE_BYTES = 64L * 1024L
++        const val MAX_LINKS = 6
++    }
++}
+diff --git a/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt b/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
+index 16ca82d..d11426b 100644
+--- a/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
++++ b/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
+@@ -28,13 +28,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.automirrored.filled.ArrowBack
++import androidx.compose.material.icons.filled.Favorite
+ import androidx.compose.material.icons.filled.MoreVert
++import androidx.compose.material.icons.automirrored.outlined.OpenInNew
++import androidx.compose.material.icons.outlined.Person
+ import androidx.compose.material.icons.outlined.Info
+ import androidx.compose.material3.Button
+ import androidx.compose.material3.DropdownMenu
+ import androidx.compose.material3.DropdownMenuItem
+ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
++import androidx.compose.material3.FilledTonalButton
+ import androidx.compose.material3.FilledTonalIconButton
++import androidx.compose.material3.Surface
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButtonDefaults
+ import androidx.compose.material3.LinearWavyProgressIndicator
+@@ -42,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Scaffold
+ import androidx.compose.material3.Text
+ import androidx.compose.material3.TextButton
++import androidx.compose.material3.ButtonDefaults
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+@@ -59,12 +65,14 @@ import com.android.settingslib.spa.debug.UiModePreviews
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
+ import net.pixelos.ota.R
+ import net.pixelos.ota.data.ChangelogState
++import net.pixelos.ota.data.RomInfo
+ import net.pixelos.ota.deviceinfo.DeviceInfoUtils
+ import net.pixelos.ota.updates.action.UpdateAction
+ import net.pixelos.ota.updates.action.UpdateActionType
+ import net.pixelos.ota.updates.state.ProgressState
+ import net.pixelos.ota.updates.state.UpdateItemState
+ import net.pixelos.ota.util.StringUtil
++import java.time.format.FormatStyle
+ import java.util.Date
+ 
+ private val ContentMaxWidth = 560.dp
+@@ -88,6 +96,7 @@ fun SystemUpdateScreen(
+     modifier: Modifier = Modifier,
+     updateItem: UpdateItemState? = null,
+     changelogState: ChangelogState = ChangelogState.Idle,
++    romInfo: RomInfo = RomInfo(),
+     onUpdateAction: (UpdateAction) -> Unit = {},
+ ) {
+     // The bottom bar only offers a check while no update is displayed.
+@@ -200,6 +209,30 @@ fun SystemUpdateScreen(
+                     )
+                     Spacer(modifier = Modifier.height(24.dp))
+                 }
++
++                // Up to date: still show what the latest build changed.
++                if (updateItem == null && changelogState is ChangelogState.Loaded &&
++                    changelogState.markdown.isNotEmpty()
++                ) {
++                    LatestChanges(
++                        markdown = changelogState.markdown,
++                        modifier = Modifier.padding(
++                            start = HorizontalPadding,
++                            top = 32.dp,
++                            end = HorizontalPadding,
++                        ),
++                    )
++                }
++
++                RomInfoCard(
++                    info = romInfo,
++                    modifier = Modifier.padding(
++                        start = HorizontalPadding,
++                        top = 32.dp,
++                        end = HorizontalPadding,
++                        bottom = 24.dp,
++                    ),
++                )
+             }
+         }
+     }
+@@ -285,6 +318,145 @@ private fun UpdateDetails(
+     }
+ }
+ 
++@Composable
++private fun LatestChanges(
++    markdown: String,
++    modifier: Modifier = Modifier,
++) {
++    Column(modifier = modifier) {
++        Text(
++            text = stringResource(R.string.changelog_latest_title),
++            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
++            color = MaterialTheme.colorScheme.onSurface,
++        )
++        MarkdownText(
++            markdown = markdown,
++            modifier = Modifier.padding(top = 12.dp),
++        )
++    }
++}
++
++/**
++ * The installed build, the kernel and what the maintainer publishes in the
++ * feed's info file: their name, a donation button, links and a notice.
++ */
++@Composable
++private fun RomInfoCard(
++    info: RomInfo,
++    modifier: Modifier = Modifier,
++) {
++    val context = LocalContext.current
++    val openUrl: (String) -> Unit = { url ->
++        runCatching {
++            context.startActivity(
++                Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++            )
++        }
++    }
++    val installedBuild = remember {
++        val date = StringUtil.getDateLocalizedUTC(
++            context,
++            FormatStyle.MEDIUM,
++            DeviceInfoUtils.buildDateTimestamp,
++        )
++        context.getString(R.string.list_build_version_date, DeviceInfoUtils.buildVersion, date)
++    }
++    val kernel = remember { System.getProperty("os.version").orEmpty() }
++
++    Surface(
++        modifier = modifier.fillMaxWidth(),
++        shape = RoundedCornerShape(24.dp),
++        color = MaterialTheme.colorScheme.surfaceContainerHigh,
++    ) {
++        Column(modifier = Modifier.padding(20.dp)) {
++            if (info.maintainer.isNotBlank()) {
++                Row(verticalAlignment = Alignment.CenterVertically) {
++                    Icon(
++                        imageVector = Icons.Outlined.Person,
++                        contentDescription = null,
++                        tint = MaterialTheme.colorScheme.primary,
++                        modifier = Modifier.size(20.dp),
++                    )
++                    val maintainerText = stringResource(
++                        R.string.rom_info_maintained_by, info.maintainer,
++                    )
++                    if (info.maintainerUrl.isNotBlank()) {
++                        TextButton(onClick = { openUrl(info.maintainerUrl) }) {
++                            Text(
++                                text = maintainerText,
++                                style = MaterialTheme.typography.titleMedium,
++                            )
++                        }
++                    } else {
++                        Text(
++                            text = maintainerText,
++                            style = MaterialTheme.typography.titleMedium,
++                            color = MaterialTheme.colorScheme.onSurface,
++                            modifier = Modifier.padding(start = 12.dp),
++                        )
++                    }
++                }
++            }
++
++            if (info.notice.isNotBlank()) {
++                MarkdownText(
++                    markdown = info.notice,
++                    modifier = Modifier.padding(top = 8.dp),
++                )
++            }
++
++            Text(
++                text = stringResource(R.string.rom_info_installed_build, installedBuild),
++                style = MaterialTheme.typography.bodyMedium,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++                modifier = Modifier.padding(top = 12.dp),
++            )
++            if (kernel.isNotEmpty()) {
++                Text(
++                    text = stringResource(R.string.rom_info_kernel, kernel),
++                    style = MaterialTheme.typography.bodyMedium,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant,
++                    modifier = Modifier.padding(top = 4.dp),
++                )
++            }
++
++            if (info.donateUrl.isNotBlank()) {
++                FilledTonalButton(
++                    onClick = { openUrl(info.donateUrl) },
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .padding(top = 16.dp),
++                ) {
++                    Icon(
++                        imageVector = Icons.Filled.Favorite,
++                        contentDescription = null,
++                        modifier = Modifier.size(ButtonDefaults.IconSize),
++                    )
++                    Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
++                    Text(stringResource(R.string.rom_info_donate))
++                }
++            }
++
++            info.links.forEach { link ->
++                TextButton(
++                    onClick = { openUrl(link.url) },
++                    modifier = Modifier.fillMaxWidth(),
++                ) {
++                    Text(
++                        text = link.title,
++                        modifier = Modifier.weight(1f),
++                    )
++                    Icon(
++                        imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
++                        contentDescription = null,
++                        modifier = Modifier.size(18.dp),
++                    )
++                }
++            }
++        }
++    }
++}
++
+ @Composable
+ private fun ColumnScope.UpdateProgress(progress: ProgressState) {
+     when (progress) {
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 7a1d45e..c7add8c 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -21,6 +21,8 @@
+     <!-- Placeholders: {branch} is net.pixelos.version; {device} is ro.custom.device. -->
+     <string name="updater_server_url" translatable="false">https://raw.githubusercontent.com/Suvkernel/device_xiaomi_redwood/ota/{branch}/{device}.json</string>
+     <string name="changelog_url" translatable="false">https://raw.githubusercontent.com/Suvkernel/device_xiaomi_redwood/ota/{branch}/changelogs/{device}.md</string>
++    <!-- Maintainer, donation link, links and notice; shown on every screen. -->
++    <string name="rom_info_url" translatable="false">https://raw.githubusercontent.com/Suvkernel/device_xiaomi_redwood/ota/{branch}/info/{device}.json</string>
+ 
+     <string name="verification_failed_notification">Verification failed</string>
+     <string name="verifying_download_notification">Verifying update</string>
+@@ -77,6 +79,11 @@
+     <string name="changelog_loading">Loading recent changes…</string>
+     <string name="changelog_failed">Recent changes are temporarily unavailable.</string>
+     <string name="changelog_empty">No changelog was provided for this build.</string>
++    <string name="changelog_latest_title">Latest changes</string>
++    <string name="rom_info_maintained_by">Maintained by %1$s</string>
++    <string name="rom_info_donate">Donate</string>
++    <string name="rom_info_installed_build">Installed build: %1$s</string>
++    <string name="rom_info_kernel">Kernel: %1$s</string>
+     <string name="updates_check_failed_title">Couldn\'t check for update</string>
+     <string name="check_for_update">Check for update</string>
+     <string name="header_last_check">Last successful check for update:</string>
+-- 
+2.43.0
+
