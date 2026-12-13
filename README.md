@@ -74,7 +74,9 @@ A patch sits at the path of the project it applies to, for example
   third-party apps, on every read path. Ignore window secure flags moves
   into the window manager, so apps keep the FLAG_SECURE they set. A
   BuildFingerprint/BuildDesc override of `self` makes the build compose
-  them from its own fields; the device tree uses it.
+  them from its own fields. The device tree no longer sets it: the setup
+  scripts give the build a numeric BUILD_NUMBER, so the default fingerprint
+  is already real.
   User builds leave out adb root and its SELinux domain, so the
   `u:r:adbroot:s0` context that detection apps probe for doesn't exist.
 - `TouchModes`: makes High touch polling rate in Settings > Display read
@@ -84,4 +86,9 @@ A patch sits at the path of the project it applies to, for example
   of the device tree repo, instead of the official one. The device tree ships the app on
   unofficial builds. A zip on the phone installs from its menu, Install local
   update. The changelog is shown for downloaded and installing updates too,
-  not only for ones the feed offers.
+  not only for ones the feed offers, and as Latest changes when the phone
+  is up to date; each update check reads it again. Before, no changelog
+  ever loaded: a file under the 256 KiB limit failed to read. A card at the
+  bottom of every screen shows the installed build and kernel, and what the
+  `ota` branch's `info/<device>.json` sets: Maintained by, a Donate button,
+  a notice and up to six links.
