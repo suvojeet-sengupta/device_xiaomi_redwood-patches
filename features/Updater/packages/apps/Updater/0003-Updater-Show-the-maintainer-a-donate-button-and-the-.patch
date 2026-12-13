@@ -1,4 +1,4 @@
-From f5da9845c0f33ce764575e79508a2ed0f974285d Mon Sep 17 00:00:00 2001
+From 7e6702a3c7ab5ee5bd01ed98701a85330798d4a8 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Sun, 13 Dec 2026 13:08:59 +0000
 Subject: [PATCH] Updater: Show the maintainer, a donate button and the
@@ -17,16 +17,20 @@ a missing file shows nothing.
 Show the latest changelog when no update is offered too, and refresh it on
 each check instead of keeping the first one loaded.
 
-Change-Id: Ie39dda99b8622b1847d12d0aa28791172b4f7b9e
+The changelog never loaded: readByteArray(n) wants exactly n bytes, so a
+changelog shorter than the 256 KiB limit threw EOFException. Read up to the
+limit with request() instead.
+
+Change-Id: I6f3c186797de6fe6ff675ecd408ede0a568be286
 ---
  .../net/pixelos/ota/UpdaterApplication.kt     |   2 +
  .../pixelos/ota/UpdatesScaffoldActivity.kt    |   1 +
  .../java/net/pixelos/ota/UpdatesViewModel.kt  |  51 ++++--
- .../pixelos/ota/data/ChangelogRepository.kt   |   4 +-
- .../net/pixelos/ota/data/RomInfoRepository.kt | 110 +++++++++++
- .../net/pixelos/ota/ui/SystemUpdateScreen.kt  | 172 ++++++++++++++++++
+ .../pixelos/ota/data/ChangelogRepository.kt   |  12 +-
+ .../net/pixelos/ota/data/RomInfoRepository.kt | 110 ++++++++++++
+ .../net/pixelos/ota/ui/SystemUpdateScreen.kt  | 167 ++++++++++++++++++
  app/src/main/res/values/strings.xml           |   7 +
- 7 files changed, 332 insertions(+), 15 deletions(-)
+ 7 files changed, 332 insertions(+), 18 deletions(-)
  create mode 100644 app/src/main/java/net/pixelos/ota/data/RomInfoRepository.kt
 
 diff --git a/app/src/main/java/net/pixelos/ota/UpdaterApplication.kt b/app/src/main/java/net/pixelos/ota/UpdaterApplication.kt
@@ -178,7 +182,7 @@ index e544bbe..6df1fe8 100644
 +    }
  }
 diff --git a/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt b/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt
-index 60e2fa4..e04a72e 100644
+index 60e2fa4..0e1f4d9 100644
 --- a/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt
 +++ b/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt
 @@ -34,14 +34,14 @@ class ChangelogRepository(private val context: Context) {
@@ -198,9 +202,26 @@ index 60e2fa4..e04a72e 100644
              cachedMarkdown?.let { return@withContext it }
          }
  
+@@ -59,11 +59,13 @@ class ChangelogRepository(private val context: Context) {
+             if (contentLength > MAX_RESPONSE_BYTES) {
+                 throw IOException("Changelog is too large: $contentLength bytes")
+             }
+-            val bytes = body.source().readByteArray(MAX_RESPONSE_BYTES + 1)
+-            if (bytes.size > MAX_RESPONSE_BYTES) {
++            // readByteArray(n) wants exactly n bytes and throws on a shorter
++            // file; request() reads up to n and says whether there was more.
++            val source = body.source()
++            if (source.request(MAX_RESPONSE_BYTES + 1)) {
+                 throw IOException("Changelog exceeds $MAX_RESPONSE_BYTES bytes")
+             }
+-            bytes.decodeToString().trim()
++            source.buffer.readByteArray().decodeToString().trim()
+         }
+ 
+         cachedKey = key
 diff --git a/app/src/main/java/net/pixelos/ota/data/RomInfoRepository.kt b/app/src/main/java/net/pixelos/ota/data/RomInfoRepository.kt
 new file mode 100644
-index 0000000..f5a2def
+index 0000000..41a3619
 --- /dev/null
 +++ b/app/src/main/java/net/pixelos/ota/data/RomInfoRepository.kt
 @@ -0,0 +1,110 @@
@@ -283,11 +304,11 @@ index 0000000..f5a2def
 +                throw IOException("Unexpected ROM info HTTP status: ${response.code}")
 +            }
 +            val responseBody = response.body ?: throw IOException("Empty ROM info response")
-+            val bytes = responseBody.source().readByteArray(MAX_RESPONSE_BYTES + 1)
-+            if (bytes.size > MAX_RESPONSE_BYTES) {
++            val source = responseBody.source()
++            if (source.request(MAX_RESPONSE_BYTES + 1)) {
 +                throw IOException("ROM info exceeds $MAX_RESPONSE_BYTES bytes")
 +            }
-+            bytes.decodeToString()
++            source.buffer.readByteArray().decodeToString()
 +        }
 +
 +        json.decodeFromString<RomInfo>(body).sanitized()
@@ -315,7 +336,7 @@ index 0000000..f5a2def
 +    }
 +}
 diff --git a/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt b/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
-index 16ca82d..d11426b 100644
+index 16ca82d..ef12595 100644
 --- a/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
 +++ b/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
 @@ -28,13 +28,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
@@ -345,7 +366,7 @@ index 16ca82d..d11426b 100644
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.getValue
  import androidx.compose.runtime.mutableStateOf
-@@ -59,12 +65,14 @@ import com.android.settingslib.spa.debug.UiModePreviews
+@@ -59,6 +65,7 @@ import com.android.settingslib.spa.debug.UiModePreviews
  import com.android.settingslib.spa.framework.theme.SettingsTheme
  import net.pixelos.ota.R
  import net.pixelos.ota.data.ChangelogState
@@ -353,14 +374,7 @@ index 16ca82d..d11426b 100644
  import net.pixelos.ota.deviceinfo.DeviceInfoUtils
  import net.pixelos.ota.updates.action.UpdateAction
  import net.pixelos.ota.updates.action.UpdateActionType
- import net.pixelos.ota.updates.state.ProgressState
- import net.pixelos.ota.updates.state.UpdateItemState
- import net.pixelos.ota.util.StringUtil
-+import java.time.format.FormatStyle
- import java.util.Date
- 
- private val ContentMaxWidth = 560.dp
-@@ -88,6 +96,7 @@ fun SystemUpdateScreen(
+@@ -88,6 +95,7 @@ fun SystemUpdateScreen(
      modifier: Modifier = Modifier,
      updateItem: UpdateItemState? = null,
      changelogState: ChangelogState = ChangelogState.Idle,
@@ -368,7 +382,7 @@ index 16ca82d..d11426b 100644
      onUpdateAction: (UpdateAction) -> Unit = {},
  ) {
      // The bottom bar only offers a check while no update is displayed.
-@@ -200,6 +209,30 @@ fun SystemUpdateScreen(
+@@ -200,6 +208,30 @@ fun SystemUpdateScreen(
                      )
                      Spacer(modifier = Modifier.height(24.dp))
                  }
@@ -399,7 +413,7 @@ index 16ca82d..d11426b 100644
              }
          }
      }
-@@ -285,6 +318,145 @@ private fun UpdateDetails(
+@@ -285,6 +317,141 @@ private fun UpdateDetails(
      }
  }
  
@@ -438,14 +452,8 @@ index 16ca82d..d11426b 100644
 +            )
 +        }
 +    }
-+    val installedBuild = remember {
-+        val date = StringUtil.getDateLocalizedUTC(
-+            context,
-+            FormatStyle.MEDIUM,
-+            DeviceInfoUtils.buildDateTimestamp,
-+        )
-+        context.getString(R.string.list_build_version_date, DeviceInfoUtils.buildVersion, date)
-+    }
++    // ro.custom.version is the full build name, date included.
++    val installedBuild = DeviceInfoUtils.buildVersion
 +    val kernel = remember { System.getProperty("os.version").orEmpty() }
 +
 +    Surface(
@@ -490,12 +498,14 @@ index 16ca82d..d11426b 100644
 +                )
 +            }
 +
-+            Text(
-+                text = stringResource(R.string.rom_info_installed_build, installedBuild),
-+                style = MaterialTheme.typography.bodyMedium,
-+                color = MaterialTheme.colorScheme.onSurfaceVariant,
-+                modifier = Modifier.padding(top = 12.dp),
-+            )
++            if (installedBuild.isNotEmpty()) {
++                Text(
++                    text = stringResource(R.string.rom_info_installed_build, installedBuild),
++                    style = MaterialTheme.typography.bodyMedium,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant,
++                    modifier = Modifier.padding(top = 12.dp),
++                )
++            }
 +            if (kernel.isNotEmpty()) {
 +                Text(
 +                    text = stringResource(R.string.rom_info_kernel, kernel),
