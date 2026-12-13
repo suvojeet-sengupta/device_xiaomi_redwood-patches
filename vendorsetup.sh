@@ -15,6 +15,13 @@ redwood_apply_patches() {
     local repo="$top/device/xiaomi/redwood-patches"
     local patches patch dir subject pixelos=0
 
+    # envsetup.sh is sourced into the caller's shell, and build.sh runs with
+    # set -eo pipefail. Under -e any failing check would end envsetup half
+    # way; under pipefail a grep -q that stops reading early fails its pipe
+    # with SIGPIPE. Keep both off in here; local - restores them on return.
+    local -
+    set +e +o pipefail
+
     case "$REDWOOD_PIXELOS" in
     1|0)
         pixelos="$REDWOOD_PIXELOS"
@@ -55,7 +62,8 @@ redwood_apply_patches() {
                 continue
             fi
             subject="$(git mailinfo /dev/null /dev/null < "$patches/$patch" | sed -n "s/^Subject: //p")"
-            if [ -n "$subject" ] && git -C "$dir" log -n 500 --format=%s | grep -Fxq -- "$subject"; then
+            if [ -n "$subject" ] &&
+                    grep -Fxq -- "$subject" < <(git -C "$dir" log -n 500 --format=%s); then
                 continue
             fi
 
@@ -70,5 +78,5 @@ redwood_apply_patches() {
     done
 }
 
-redwood_apply_patches
+redwood_apply_patches || true
 unset -f redwood_apply_patches
