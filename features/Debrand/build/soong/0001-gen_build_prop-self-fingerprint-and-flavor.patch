@@ -1,13 +1,13 @@
-From 09f79e595cb2b616b52298f0f09b74dca29e6911 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Sat, 12 Dec 2026 00:18:19 +0000
 Subject: [PATCH] gen_build_prop: Keep the system fingerprint and flavor in
  step with overrides
 
 With BuildFingerprint overridden, the system partition still wrote its
-own fingerprint from the build number, eng.<user> on a local build, so
-ro.system.build.fingerprint disagreed with ro.build.fingerprint and
-named whoever built it. Use the overridden fingerprint there too.
+own fingerprint from the build number ("eng" on a local build), so
+ro.system.build.fingerprint disagreed with ro.build.fingerprint.
+Use the overridden fingerprint there too.
 
 ro.build.flavor was worked out before the overrides, so a device that
 overrides DeviceProduct still reported the lunch product (for example
@@ -20,7 +20,7 @@ Change-Id: Iffd1e15faf0dacbd97f91a1e9a7bca4cfc1e8d0d
  1 file changed, 12 insertions(+), 1 deletion(-)
 
 diff --git a/scripts/gen_build_prop.py b/scripts/gen_build_prop.py
-index 6f6309b..ebf21ed 100644
+index 56c2d47bb..2883e6973 100644
 --- a/scripts/gen_build_prop.py
 +++ b/scripts/gen_build_prop.py
 @@ -64,6 +64,8 @@ def override_config(config):
@@ -33,7 +33,7 @@ index 6f6309b..ebf21ed 100644
  def parse_args():
    """Parse commandline arguments."""
 @@ -137,7 +139,8 @@ def parse_args():
-   if config["BuildNumber"].startswith("eng."):
+   if config["BuildNumber"] == "eng":
      config["BuildNumber"] = config["DateUtc"]
  
 -  override_config(config)
@@ -48,7 +48,7 @@ index 6f6309b..ebf21ed 100644
  
 +  if config["BuildFingerprint"] != args_fingerprint:
 +    # The system partition writes its own fingerprint from the build number
-+    # (eng.<user> on a local build), which no longer matches the one above.
++    # ("eng" on a local build), which no longer matches the one above.
 +    config["BuildSystemFingerprint"] = config["BuildFingerprint"]
 +  if "BuildFlavor" not in overridden:
 +    # The flavor was worked out before DeviceProduct was overridden.
@@ -58,5 +58,5 @@ index 6f6309b..ebf21ed 100644
    append_additional_vendor_props(args)
    append_additional_product_props(args)
 -- 
-2.43.0
+2.56.1
 
