@@ -1,4 +1,4 @@
-From 49014830f2e4bad166dfd34595ac72ee41bca006 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Mon, 14 Dec 2026 01:09:40 +0530
 Subject: [PATCH] Updater: Group device status and ROM info into icon-row cards
@@ -19,7 +19,7 @@ the sheet's own title.
  3 files changed, 324 insertions(+), 192 deletions(-)
 
 diff --git a/app/src/main/java/net/pixelos/ota/ui/MarkdownText.kt b/app/src/main/java/net/pixelos/ota/ui/MarkdownText.kt
-index 7880319..209cc6a 100644
+index 4642ae7..062e471 100644
 --- a/app/src/main/java/net/pixelos/ota/ui/MarkdownText.kt
 +++ b/app/src/main/java/net/pixelos/ota/ui/MarkdownText.kt
 @@ -14,7 +14,16 @@ import androidx.compose.ui.Modifier
@@ -59,10 +59,10 @@ index 7880319..209cc6a 100644
 +            })
 +            .build()
 +    }
+     val spanned = remember(markwon, markdown) { markwon.toMarkdown(markdown) }
      val textColor = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
      val textSize = MaterialTheme.typography.bodyMedium.fontSize.value
- 
-@@ -31,6 +54,7 @@ fun MarkdownText(
+@@ -32,6 +55,7 @@ fun MarkdownText(
          factory = { viewContext ->
              TextView(viewContext).apply {
                  movementMethod = LinkMovementMethod.getInstance()
@@ -71,19 +71,19 @@ index 7880319..209cc6a 100644
          },
          update = { textView ->
 diff --git a/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt b/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
-index 61f8d51..f0e029c 100644
+index 302cf24..ccd97c5 100644
 --- a/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
 +++ b/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
-@@ -10,6 +10,8 @@ package net.pixelos.ota.ui
- import android.content.Intent
+@@ -11,6 +11,8 @@ import android.content.Intent
  import android.text.format.DateFormat
  import android.text.format.DateUtils
+ import androidx.compose.foundation.layout.Arrangement
 +import androidx.compose.foundation.background
 +import androidx.compose.foundation.clickable
  import androidx.compose.foundation.layout.Box
  import androidx.compose.foundation.layout.Column
  import androidx.compose.foundation.layout.ColumnScope
-@@ -18,23 +20,31 @@ import androidx.compose.foundation.layout.Spacer
+@@ -19,23 +21,31 @@ import androidx.compose.foundation.layout.Spacer
  import androidx.compose.foundation.layout.fillMaxSize
  import androidx.compose.foundation.layout.fillMaxWidth
  import androidx.compose.foundation.layout.height
@@ -117,7 +117,7 @@ index 61f8d51..f0e029c 100644
  import androidx.compose.material3.Button
  import androidx.compose.material3.DropdownMenu
  import androidx.compose.material3.DropdownMenuItem
-@@ -43,6 +53,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+@@ -44,6 +54,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
  import androidx.compose.material3.FilledTonalButton
  import androidx.compose.material3.ModalBottomSheet
  import androidx.compose.material3.FilledTonalIconButton
@@ -125,15 +125,15 @@ index 61f8d51..f0e029c 100644
  import androidx.compose.material3.Surface
  import androidx.compose.material3.Icon
  import androidx.compose.material3.IconButtonDefaults
-@@ -52,6 +63,7 @@ import androidx.compose.material3.Scaffold
- import androidx.compose.material3.Text
+@@ -55,6 +66,7 @@ import androidx.compose.material3.Text
+ import androidx.compose.material3.WavyProgressIndicatorDefaults
  import androidx.compose.material3.TextButton
  import androidx.compose.material3.ButtonDefaults
 +import androidx.compose.material3.rememberModalBottomSheetState
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.getValue
  import androidx.compose.runtime.mutableStateOf
-@@ -59,6 +71,8 @@ import androidx.compose.runtime.remember
+@@ -62,6 +74,8 @@ import androidx.compose.runtime.remember
  import androidx.compose.runtime.setValue
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
@@ -142,7 +142,7 @@ index 61f8d51..f0e029c 100644
  import androidx.compose.ui.platform.LocalConfiguration
  import androidx.compose.ui.platform.LocalContext
  import androidx.compose.ui.res.stringResource
-@@ -84,8 +98,9 @@ private val IconSize = 48.dp
+@@ -87,8 +101,9 @@ private val IconSize = 48.dp
  private val ButtonHeight = 56.dp
  private val CardCornerRadius = 24.dp
  private val CardPadding = 20.dp
@@ -154,7 +154,7 @@ index 61f8d51..f0e029c 100644
  
  @Composable
  fun SystemUpdateScreen(
-@@ -187,27 +202,6 @@ fun SystemUpdateScreen(
+@@ -192,27 +207,6 @@ fun SystemUpdateScreen(
                      )
                  }
  
@@ -182,7 +182,7 @@ index 61f8d51..f0e029c 100644
                  updateItem?.let { item ->
                      UpdateDetails(
                          item = item,
-@@ -218,15 +212,15 @@ fun SystemUpdateScreen(
+@@ -223,15 +217,15 @@ fun SystemUpdateScreen(
                              end = HorizontalPadding,
                          ),
                      )
@@ -203,7 +203,7 @@ index 61f8d51..f0e029c 100644
                          modifier = Modifier.padding(
                              start = HorizontalPadding,
                              top = 32.dp,
-@@ -235,11 +229,26 @@ fun SystemUpdateScreen(
+@@ -240,11 +234,26 @@ fun SystemUpdateScreen(
                      )
                  }
  
@@ -231,7 +231,7 @@ index 61f8d51..f0e029c 100644
                          end = HorizontalPadding,
                          bottom = 24.dp,
                      ),
-@@ -350,29 +359,20 @@ private fun LatestChanges(
+@@ -355,29 +364,20 @@ private fun LatestChanges(
      modifier: Modifier = Modifier,
  ) {
      var showChangelog by remember { mutableStateOf(false) }
@@ -270,7 +270,7 @@ index 61f8d51..f0e029c 100644
              markdown = markdown,
              onDismiss = { showChangelog = false },
          )
-@@ -422,32 +422,48 @@ private fun ChangelogBottomSheet(
+@@ -427,32 +427,48 @@ private fun ChangelogBottomSheet(
      markdown: String,
      onDismiss: () -> Unit,
  ) {
@@ -332,7 +332,7 @@ index 61f8d51..f0e029c 100644
              ) {
                  MarkdownText(
                      markdown = markdown,
-@@ -475,102 +491,235 @@ private fun RomInfoCard(
+@@ -480,102 +496,235 @@ private fun RomInfoCard(
              )
          }
      }
@@ -432,7 +432,7 @@ index 61f8d51..f0e029c 100644
 +            "$date, $time"
 +        }
 +    }
-+
+ 
 +    InfoCard(
 +        modifier = modifier,
 +        title = stringResource(R.string.device_status_title),
@@ -472,7 +472,7 @@ index 61f8d51..f0e029c 100644
 +        }
 +    }
 +}
- 
++
 +/** A rounded card holding [CardRow]s, with an optional small section title. */
 +@Composable
 +private fun InfoCard(
@@ -647,7 +647,7 @@ index 61f8d51..f0e029c 100644
          }
      }
  }
-@@ -819,56 +968,6 @@ private fun CheckForUpdateButton(
+@@ -885,56 +1034,6 @@ private fun CheckForUpdateButton(
      }
  }
  
@@ -705,10 +705,10 @@ index 61f8d51..f0e029c 100644
  @Composable
  private fun SystemUpdateScreenUpToDatePreview() {
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 9bf9aca..ef3cfbc 100644
+index fda9210..94e197d 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -82,6 +82,15 @@
+@@ -92,6 +92,15 @@
      <string name="changelog_latest_title">Latest changes</string>
      <string name="changelog_view">View changelog</string>
      <string name="changelog_sheet_title">What\'s new</string>

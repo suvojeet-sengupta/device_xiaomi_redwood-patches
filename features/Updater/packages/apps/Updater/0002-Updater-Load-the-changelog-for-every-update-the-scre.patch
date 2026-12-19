@@ -1,4 +1,4 @@
-From 046cd281da1e36e4104f2217e84be86661f8284d Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Mon, 7 Dec 2026 10:44:59 +0000
 Subject: [PATCH] Updater: Load the changelog for every update the screen shows
@@ -13,10 +13,10 @@ Change-Id: I5c6a3c5e66a8755a64d5fd0aaf2157464a546279
  1 file changed, 4 insertions(+), 2 deletions(-)
 
 diff --git a/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt b/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
-index 5dbd80d..e544bbe 100644
+index 249e1d4..ea5a45c 100644
 --- a/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
 +++ b/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
-@@ -69,7 +69,9 @@ class UpdatesViewModel(
+@@ -87,7 +87,9 @@ class UpdatesViewModel(
          viewModelScope.launch {
              repository.observeLocalUpdates().collect { updates ->
                  _uiState.update { it.copy(updates = updates) }
@@ -27,7 +27,7 @@ index 5dbd80d..e544bbe 100644
                      loadChangelog()
                  }
              }
-@@ -100,7 +102,7 @@ class UpdatesViewModel(
+@@ -131,7 +133,7 @@ class UpdatesViewModel(
                      appStateRepository.setLastCheckedTimestamp(fetchedAt)
                  }
                  _uiState.update { it.copy(isCheckingForUpdates = false) }
@@ -37,5 +37,5 @@ index 5dbd80d..e544bbe 100644
                  }
              } catch (e: Exception) {
 -- 
-2.43.0
+2.56.1
 

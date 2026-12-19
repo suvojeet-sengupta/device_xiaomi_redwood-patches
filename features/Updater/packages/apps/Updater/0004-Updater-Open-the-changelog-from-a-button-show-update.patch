@@ -1,4 +1,4 @@
-From 047a01699e2701b0bcab1f3ce2eea63b14ff23bf Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Mon, 14 Dec 2026 00:55:43 +0530
 Subject: [PATCH] Updater: Open the changelog from a button, show updates as
@@ -14,12 +14,12 @@ latest build when the system is up to date. Put the update details and
 the latest changes in rounded cards that match the ROM info card, and
 title the sheet "What's new" with the build it belongs to.
 ---
- .../net/pixelos/ota/ui/SystemUpdateScreen.kt  | 261 +++++++++++++-----
+ .../net/pixelos/ota/ui/SystemUpdateScreen.kt  | 237 +++++++++++++-----
  app/src/main/res/values/strings.xml           |   2 +
- 2 files changed, 194 insertions(+), 69 deletions(-)
+ 2 files changed, 181 insertions(+), 58 deletions(-)
 
 diff --git a/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt b/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
-index ef12595..61f8d51 100644
+index 2af824a..302cf24 100644
 --- a/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
 +++ b/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
 @@ -3,7 +3,7 @@
@@ -31,7 +31,7 @@ index ef12595..61f8d51 100644
  
  package net.pixelos.ota.ui
  
-@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
+@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
  import androidx.compose.foundation.layout.fillMaxSize
  import androidx.compose.foundation.layout.fillMaxWidth
  import androidx.compose.foundation.layout.height
@@ -39,7 +39,7 @@ index ef12595..61f8d51 100644
  import androidx.compose.foundation.layout.navigationBarsPadding
  import androidx.compose.foundation.layout.padding
  import androidx.compose.foundation.layout.size
-@@ -31,13 +32,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
+@@ -32,13 +33,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
  import androidx.compose.material.icons.filled.Favorite
  import androidx.compose.material.icons.filled.MoreVert
  import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -56,7 +56,7 @@ index ef12595..61f8d51 100644
  import androidx.compose.material3.FilledTonalIconButton
  import androidx.compose.material3.Surface
  import androidx.compose.material3.Icon
-@@ -78,6 +82,10 @@ private val ContentMaxWidth = 560.dp
+@@ -81,6 +85,10 @@ private val ContentMaxWidth = 560.dp
  private val HorizontalPadding = 24.dp
  private val IconSize = 48.dp
  private val ButtonHeight = 56.dp
@@ -67,7 +67,7 @@ index ef12595..61f8d51 100644
  
  @Composable
  fun SystemUpdateScreen(
-@@ -204,7 +212,11 @@ fun SystemUpdateScreen(
+@@ -209,7 +217,11 @@ fun SystemUpdateScreen(
                      UpdateDetails(
                          item = item,
                          changelogState = changelogState,
@@ -80,7 +80,7 @@ index ef12595..61f8d51 100644
                      )
                      Spacer(modifier = Modifier.height(24.dp))
                  }
-@@ -243,78 +255,93 @@ private fun UpdateDetails(
+@@ -248,64 +260,69 @@ private fun UpdateDetails(
      changelogState: ChangelogState,
      modifier: Modifier = Modifier,
  ) {
@@ -94,7 +94,7 @@ index ef12595..61f8d51 100644
 +        ?.takeIf { it.isNotEmpty() }
 +    val buildLabel = "${item.buildVersion} • ${item.buildDate}"
 +    val showsInstallInfo = item.progress == null &&
-+            item.actions.primary.type in setOf(
++            item.actions.primary?.type in setOf(
 +        UpdateActionType.START_DOWNLOAD,
 +        UpdateActionType.START_INSTALL,
 +    )
@@ -157,7 +157,7 @@ index ef12595..61f8d51 100644
 -        }
  
 -        val showsInstallInfo = item.progress == null &&
--                item.actions.primary.type in setOf(
+-                item.actions.primary?.type in setOf(
 -            UpdateActionType.START_DOWNLOAD,
 -            UpdateActionType.START_INSTALL,
 -        )
@@ -186,37 +186,17 @@ index ef12595..61f8d51 100644
 +                }
              }
  
--            Row(modifier = Modifier.padding(top = 24.dp)) {
--                Icon(
--                    imageVector = Icons.Outlined.Info,
--                    contentDescription = null,
--                    modifier = Modifier.size(16.dp),
--                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
--                )
--                Text(
--                    text = stringResource(R.string.metered_warning_footnote),
--                    style = MaterialTheme.typography.bodySmall,
--                    color = MaterialTheme.colorScheme.onSurfaceVariant,
--                    modifier = Modifier.padding(start = 8.dp),
--                )
-+            if (showsInstallInfo) {
+-            if (item.requiresDownload) {
+-                Row(modifier = Modifier.padding(top = 24.dp)) {
++            if (showsInstallInfo && item.requiresDownload) {
 +                Row(
 +                    modifier = Modifier.padding(top = 20.dp),
 +                    verticalAlignment = Alignment.CenterVertically,
 +                ) {
-+                    Icon(
-+                        imageVector = Icons.Outlined.Info,
-+                        contentDescription = null,
-+                        modifier = Modifier.size(16.dp),
-+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-+                    )
-+                    Text(
-+                        text = stringResource(R.string.metered_warning_footnote),
-+                        style = MaterialTheme.typography.bodySmall,
-+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-+                        modifier = Modifier.padding(start = 8.dp),
-+                    )
-+                }
+                     Icon(
+                         imageVector = Icons.Outlined.Info,
+                         contentDescription = null,
+@@ -322,6 +339,14 @@ private fun UpdateDetails(
              }
          }
      }
@@ -231,7 +211,7 @@ index ef12595..61f8d51 100644
  }
  
  @Composable
-@@ -322,19 +349,115 @@ private fun LatestChanges(
+@@ -329,16 +354,112 @@ private fun LatestChanges(
      markdown: String,
      modifier: Modifier = Modifier,
  ) {
@@ -269,10 +249,10 @@ index ef12595..61f8d51 100644
              markdown = markdown,
 -            modifier = Modifier.padding(top = 12.dp),
 +            onDismiss = { showChangelog = false },
-         )
-     }
- }
- 
++        )
++    }
++}
++
 +@Composable
 +private fun ChangelogStatusText(
 +    text: String,
@@ -303,7 +283,7 @@ index ef12595..61f8d51 100644
 +            imageVector = Icons.Outlined.Description,
 +            contentDescription = null,
 +            modifier = Modifier.size(ButtonDefaults.IconSize),
-+        )
+         )
 +        Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
 +        Text(stringResource(R.string.changelog_view))
 +    }
@@ -349,13 +329,10 @@ index ef12595..61f8d51 100644
 +                )
 +            }
 +        }
-+    }
-+}
-+
- /**
-  * The installed build, the kernel and what the maintainer publishes in the
-  * feed's info file: their name, a donation button, links and a notice.
-@@ -358,10 +481,10 @@ private fun RomInfoCard(
+     }
+ }
+ 
+@@ -365,10 +486,10 @@ private fun RomInfoCard(
  
      Surface(
          modifier = modifier.fillMaxWidth(),
@@ -369,10 +346,10 @@ index ef12595..61f8d51 100644
                  Row(verticalAlignment = Alignment.CenterVertically) {
                      Icon(
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index c7add8c..9bf9aca 100644
+index 77a4435..fda9210 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -80,6 +80,8 @@
+@@ -90,6 +90,8 @@
      <string name="changelog_failed">Recent changes are temporarily unavailable.</string>
      <string name="changelog_empty">No changelog was provided for this build.</string>
      <string name="changelog_latest_title">Latest changes</string>

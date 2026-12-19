@@ -87,14 +87,15 @@ A patch sits at the path of the project it applies to, for example
   unofficial builds. A zip on the phone installs from its menu, Install local
   update. The changelog is shown for downloaded and installing updates too,
   not only for ones the feed offers, and as Latest changes when the phone
-  is up to date; each update check reads it again. Before, no changelog
-  ever loaded: a file under the 256 KiB limit failed to read. A card at the
-  bottom of every screen shows the installed build and kernel, and what the
-  `ota` branch's `info/<device>.json` sets: Maintained by, a Donate button,
-  a notice and up to six links.
+  is up to date; each update check reads it again. The changelog opens
+  from a button in a sheet. A card at the bottom of every screen shows the
+  installed build and kernel, and what the `ota` branch's
+  `info/<device>.json` sets: Maintained by, a Donate button, a notice and
+  up to six links. An offered update shows as a highlighted card with its
+  progress, and an Update details card lists its size, Android version,
+  security patch and install type.
 
-  On QPR2, PixelOS fixed the changelog loading itself, and reworked the
-  Updater screens, so `0003`-`0006` (the info card, the changelog button
-  and the update cards) don't apply yet and vendorsetup.sh skips them.
-  `0001` and `0002` apply. The four need rebasing on PixelOS's
-  seventeen-qpr2 Updater, without the changelog fix in `0003`.
+  The patches are rebased on PixelOS's seventeen-qpr2 Updater, which fixed
+  the changelog loading itself, so `0003` no longer carries that fix.
+  QPR2's Updater dropped the update's Android version, security patch and
+  install note from its state, so `0006` fills them in again.

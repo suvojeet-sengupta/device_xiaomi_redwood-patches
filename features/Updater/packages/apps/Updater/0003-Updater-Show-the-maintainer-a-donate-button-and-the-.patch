@@ -1,4 +1,4 @@
-From 7e6702a3c7ab5ee5bd01ed98701a85330798d4a8 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Sun, 13 Dec 2026 13:08:59 +0000
 Subject: [PATCH] Updater: Show the maintainer, a donate button and the
@@ -17,24 +17,20 @@ a missing file shows nothing.
 Show the latest changelog when no update is offered too, and refresh it on
 each check instead of keeping the first one loaded.
 
-The changelog never loaded: readByteArray(n) wants exactly n bytes, so a
-changelog shorter than the 256 KiB limit threw EOFException. Read up to the
-limit with request() instead.
-
 Change-Id: I6f3c186797de6fe6ff675ecd408ede0a568be286
 ---
  .../net/pixelos/ota/UpdaterApplication.kt     |   2 +
  .../pixelos/ota/UpdatesScaffoldActivity.kt    |   1 +
  .../java/net/pixelos/ota/UpdatesViewModel.kt  |  51 ++++--
- .../pixelos/ota/data/ChangelogRepository.kt   |  12 +-
+ .../pixelos/ota/data/ChangelogRepository.kt   |   4 +-
  .../net/pixelos/ota/data/RomInfoRepository.kt | 110 ++++++++++++
  .../net/pixelos/ota/ui/SystemUpdateScreen.kt  | 167 ++++++++++++++++++
  app/src/main/res/values/strings.xml           |   7 +
- 7 files changed, 332 insertions(+), 18 deletions(-)
+ 7 files changed, 327 insertions(+), 15 deletions(-)
  create mode 100644 app/src/main/java/net/pixelos/ota/data/RomInfoRepository.kt
 
 diff --git a/app/src/main/java/net/pixelos/ota/UpdaterApplication.kt b/app/src/main/java/net/pixelos/ota/UpdaterApplication.kt
-index 75a702d..206891d 100644
+index 3d69ae7..533ffa6 100644
 --- a/app/src/main/java/net/pixelos/ota/UpdaterApplication.kt
 +++ b/app/src/main/java/net/pixelos/ota/UpdaterApplication.kt
 @@ -13,6 +13,7 @@ import kotlinx.coroutines.MainScope
@@ -45,28 +41,28 @@ index 75a702d..206891d 100644
  import net.pixelos.ota.data.UpdatesRepository
  import net.pixelos.ota.data.UserPreferencesRepository
  import net.pixelos.ota.data.source.local.UpdatesDatabase
-@@ -37,6 +38,7 @@ class UpdaterApplication : Application() {
+@@ -47,6 +48,7 @@ class UpdaterApplication : Application() {
      val notificationHelper by lazy { NotificationHelper(applicationContext) }
      val appStateRepository by lazy { AppStateRepository(applicationContext) }
-     val changelogRepository by lazy { ChangelogRepository(applicationContext) }
+     val changelogRepository by lazy { ChangelogRepository(applicationContext, httpClient) }
 +    val romInfoRepository by lazy { RomInfoRepository(applicationContext) }
      val userPreferencesRepository by lazy { UserPreferencesRepository(applicationContext) }
      val updatesRepository by lazy {
          UpdatesRepository(
 diff --git a/app/src/main/java/net/pixelos/ota/UpdatesScaffoldActivity.kt b/app/src/main/java/net/pixelos/ota/UpdatesScaffoldActivity.kt
-index 867683e..d6d0d83 100644
+index 77675a1..b0fa087 100644
 --- a/app/src/main/java/net/pixelos/ota/UpdatesScaffoldActivity.kt
 +++ b/app/src/main/java/net/pixelos/ota/UpdatesScaffoldActivity.kt
-@@ -213,6 +213,7 @@ private fun UpdatesScaffoldContent(
+@@ -273,6 +273,7 @@ private fun UpdatesScaffoldContent(
          onPreferencesClick = onPreferencesClick,
-         updateItem = if (isBusy) null else activeItem,
-         changelogState = uiState.changelogState,
+         updateItem = if (isChecking) null else activeItem,
+         changelogState = if (isLocalUpdate) ChangelogState.Idle else uiState.changelogState,
 +        romInfo = uiState.romInfo,
          onUpdateAction = { action ->
              val item = activeItem
              val controller = updaterController
 diff --git a/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt b/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
-index e544bbe..6df1fe8 100644
+index ea5a45c..2d53bef 100644
 --- a/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
 +++ b/app/src/main/java/net/pixelos/ota/UpdatesViewModel.kt
 @@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
@@ -77,15 +73,15 @@ index e544bbe..6df1fe8 100644
  import net.pixelos.ota.data.Update
  import net.pixelos.ota.updatescheck.UpdatesCheckModel
  import net.pixelos.ota.updatescheck.UpdatesCheckState
-@@ -35,6 +36,7 @@ class UpdatesViewModel(
-         val lastCheckedTimestamp: Long = 0L,
-         val hasUpdateCheckFailed: Boolean = false,
+@@ -37,6 +38,7 @@ class UpdatesViewModel(
          val changelogState: ChangelogState = ChangelogState.Idle,
+         val isImporting: Boolean = false,
+         val importFailed: Boolean = false,
 +        val romInfo: RomInfo = RomInfo(),
      ) {
          val updatesCheckModel = UpdatesCheckModel(
              state = when {
-@@ -56,8 +58,10 @@ class UpdatesViewModel(
+@@ -58,8 +60,10 @@ class UpdatesViewModel(
      private val repository = updaterApplication.updatesRepository
      private val appStateRepository = updaterApplication.appStateRepository
      private val changelogRepository = updaterApplication.changelogRepository
@@ -94,9 +90,9 @@ index e544bbe..6df1fe8 100644
      private var changelogJob: Job? = null
 +    private var romInfoJob: Job? = null
  
-     init {
-         viewModelScope.launch {
-@@ -69,11 +73,6 @@ class UpdatesViewModel(
+     /** Kept here so that an import survives configuration changes. */
+     val updateImporter = UpdateImporter(
+@@ -87,11 +91,6 @@ class UpdatesViewModel(
          viewModelScope.launch {
              repository.observeLocalUpdates().collect { updates ->
                  _uiState.update { it.copy(updates = updates) }
@@ -108,7 +104,7 @@ index e544bbe..6df1fe8 100644
              }
          }
  
-@@ -82,6 +81,12 @@ class UpdatesViewModel(
+@@ -100,6 +99,12 @@ class UpdatesViewModel(
                  .distinctUntilChangedBy { it.isOnline }
                  .collect { networkState ->
                      _uiState.update { it.copy(isOnline = networkState.isOnline) }
@@ -121,7 +117,7 @@ index e544bbe..6df1fe8 100644
                  }
          }
      }
-@@ -102,9 +107,10 @@ class UpdatesViewModel(
+@@ -133,9 +138,10 @@ class UpdatesViewModel(
                      appStateRepository.setLastCheckedTimestamp(fetchedAt)
                  }
                  _uiState.update { it.copy(isCheckingForUpdates = false) }
@@ -135,7 +131,7 @@ index e544bbe..6df1fe8 100644
              } catch (e: Exception) {
                  Log.e(TAG, "Failed to fetch updates", e)
                  _uiState.update {
-@@ -117,21 +123,40 @@ class UpdatesViewModel(
+@@ -148,21 +154,40 @@ class UpdatesViewModel(
          }
      }
  
@@ -182,10 +178,10 @@ index e544bbe..6df1fe8 100644
 +    }
  }
 diff --git a/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt b/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt
-index 60e2fa4..0e1f4d9 100644
+index 52f0cfd..c1931d5 100644
 --- a/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt
 +++ b/app/src/main/java/net/pixelos/ota/data/ChangelogRepository.kt
-@@ -34,14 +34,14 @@ class ChangelogRepository(private val context: Context) {
+@@ -38,14 +38,14 @@ class ChangelogRepository(
      @Volatile
      private var cachedMarkdown: String? = null
  
@@ -202,23 +198,6 @@ index 60e2fa4..0e1f4d9 100644
              cachedMarkdown?.let { return@withContext it }
          }
  
-@@ -59,11 +59,13 @@ class ChangelogRepository(private val context: Context) {
-             if (contentLength > MAX_RESPONSE_BYTES) {
-                 throw IOException("Changelog is too large: $contentLength bytes")
-             }
--            val bytes = body.source().readByteArray(MAX_RESPONSE_BYTES + 1)
--            if (bytes.size > MAX_RESPONSE_BYTES) {
-+            // readByteArray(n) wants exactly n bytes and throws on a shorter
-+            // file; request() reads up to n and says whether there was more.
-+            val source = body.source()
-+            if (source.request(MAX_RESPONSE_BYTES + 1)) {
-                 throw IOException("Changelog exceeds $MAX_RESPONSE_BYTES bytes")
-             }
--            bytes.decodeToString().trim()
-+            source.buffer.readByteArray().decodeToString().trim()
-         }
- 
-         cachedKey = key
 diff --git a/app/src/main/java/net/pixelos/ota/data/RomInfoRepository.kt b/app/src/main/java/net/pixelos/ota/data/RomInfoRepository.kt
 new file mode 100644
 index 0000000..41a3619
@@ -336,10 +315,10 @@ index 0000000..41a3619
 +    }
 +}
 diff --git a/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt b/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
-index 16ca82d..ef12595 100644
+index f27b05b..2af824a 100644
 --- a/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
 +++ b/app/src/main/java/net/pixelos/ota/ui/SystemUpdateScreen.kt
-@@ -28,13 +28,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
+@@ -29,7 +29,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
  import androidx.compose.foundation.verticalScroll
  import androidx.compose.material.icons.Icons
  import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -350,23 +329,24 @@ index 16ca82d..ef12595 100644
  import androidx.compose.material.icons.outlined.Info
  import androidx.compose.material3.Button
  import androidx.compose.material3.DropdownMenu
- import androidx.compose.material3.DropdownMenuItem
+@@ -37,6 +40,7 @@ import androidx.compose.material3.DropdownMenuItem
  import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-+import androidx.compose.material3.FilledTonalButton
+ import androidx.compose.material3.FilledTonalButton
  import androidx.compose.material3.FilledTonalIconButton
 +import androidx.compose.material3.Surface
  import androidx.compose.material3.Icon
  import androidx.compose.material3.IconButtonDefaults
  import androidx.compose.material3.LinearWavyProgressIndicator
-@@ -42,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
+@@ -45,6 +49,8 @@ import androidx.compose.material3.OutlinedButton
  import androidx.compose.material3.Scaffold
  import androidx.compose.material3.Text
- import androidx.compose.material3.TextButton
+ import androidx.compose.material3.WavyProgressIndicatorDefaults
++import androidx.compose.material3.TextButton
 +import androidx.compose.material3.ButtonDefaults
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.getValue
  import androidx.compose.runtime.mutableStateOf
-@@ -59,6 +65,7 @@ import com.android.settingslib.spa.debug.UiModePreviews
+@@ -62,6 +68,7 @@ import com.android.settingslib.spa.debug.UiModePreviews
  import com.android.settingslib.spa.framework.theme.SettingsTheme
  import net.pixelos.ota.R
  import net.pixelos.ota.data.ChangelogState
@@ -374,7 +354,7 @@ index 16ca82d..ef12595 100644
  import net.pixelos.ota.deviceinfo.DeviceInfoUtils
  import net.pixelos.ota.updates.action.UpdateAction
  import net.pixelos.ota.updates.action.UpdateActionType
-@@ -88,6 +95,7 @@ fun SystemUpdateScreen(
+@@ -92,6 +99,7 @@ fun SystemUpdateScreen(
      modifier: Modifier = Modifier,
      updateItem: UpdateItemState? = null,
      changelogState: ChangelogState = ChangelogState.Idle,
@@ -382,7 +362,7 @@ index 16ca82d..ef12595 100644
      onUpdateAction: (UpdateAction) -> Unit = {},
  ) {
      // The bottom bar only offers a check while no update is displayed.
-@@ -200,6 +208,30 @@ fun SystemUpdateScreen(
+@@ -205,6 +213,30 @@ fun SystemUpdateScreen(
                      )
                      Spacer(modifier = Modifier.height(24.dp))
                  }
@@ -413,7 +393,7 @@ index 16ca82d..ef12595 100644
              }
          }
      }
-@@ -285,6 +317,141 @@ private fun UpdateDetails(
+@@ -292,6 +324,141 @@ private fun UpdateDetails(
      }
  }
  
@@ -556,7 +536,7 @@ index 16ca82d..ef12595 100644
  private fun ColumnScope.UpdateProgress(progress: ProgressState) {
      when (progress) {
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 7a1d45e..c7add8c 100644
+index 5e06168..77a4435 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
 @@ -21,6 +21,8 @@
@@ -568,7 +548,7 @@ index 7a1d45e..c7add8c 100644
  
      <string name="verification_failed_notification">Verification failed</string>
      <string name="verifying_download_notification">Verifying update</string>
-@@ -77,6 +79,11 @@
+@@ -87,6 +89,11 @@
      <string name="changelog_loading">Loading recent changes…</string>
      <string name="changelog_failed">Recent changes are temporarily unavailable.</string>
      <string name="changelog_empty">No changelog was provided for this build.</string>
@@ -581,5 +561,5 @@ index 7a1d45e..c7add8c 100644
      <string name="check_for_update">Check for update</string>
      <string name="header_last_check">Last successful check for update:</string>
 -- 
-2.43.0
+2.56.1
 
