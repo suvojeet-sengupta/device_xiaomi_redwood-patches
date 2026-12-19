@@ -15,6 +15,9 @@ The redwood local manifest (`seventeen-qpr2-setup`) syncs this branch to `device
 nothing to apply by hand, and patches already applied are skipped.
 
 - `common/` holds fixes
+  - `hardware/xiaomi`: drops RemoteButtons. LineageOS moved its common code
+    to `device/lineage/atv`, which PixelOS doesn't sync, so soong stops on
+    the missing namespace; redwood never ships the TV remote app anyway.
 - `features/<name>/` holds one feature, applied after the fixes in name order
 
 A patch sits at the path of the project it applies to, for example
