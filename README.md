@@ -20,6 +20,8 @@ nothing to apply by hand, and patches already applied are skipped.
   - `hardware/xiaomi`: drops RemoteButtons. LineageOS moved its common code
     to `device/lineage/atv`, which PixelOS doesn't sync, so soong stops on
     the missing namespace; redwood never ships the TV remote app anyway.
+    It also adds the `<functional>` include the fingerprint HAL needs with
+    QPR2's libc++.
 - `features/<name>/` holds one feature, applied after the fixes in name order
 
 A patch sits at the path of the project it applies to, for example
