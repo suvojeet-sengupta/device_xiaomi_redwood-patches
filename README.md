@@ -64,14 +64,22 @@ A patch sits at the path of the project it applies to, for example
 - `SoundTile`: a Sound quick settings tile that moves the ringer from ring
   to vibrate to silent on each tap and opens the sound settings on a long
   press.
-- `Debrand`: drops ro.lineagelegal.url. This branch carries no patches to
-  build/make or build/soong.
+- `Debrand`: removes traces that name the build or mark it LineageOS based.
+  A local build no longer writes the account and machine into ro.build.user
+  and ro.build.host (builder / android-build), every partition carries the
+  same real fingerprint instead of eng.<user> on system or the literal
+  "self" on vendor, ro.build.flavor follows the device product, and
+  ro.lineagelegal.url is dropped.
 - `Stealth`: keeps detection apps from tripping on the ROM itself.
   Hide developer options from apps (on by default, below Secure lock screen
   controls) has the settings provider report developer options, USB and
   wireless debugging as off and verify-apps-over-USB as unset to
   third-party apps, on every read path. Ignore window secure flags moves
-  into the window manager, so apps keep the FLAG_SECURE they set.
+  into the window manager, so apps keep the FLAG_SECURE they set. A
+  BuildFingerprint/BuildDesc override of `self` makes the build compose
+  them from its own fields. The device tree no longer sets it: the setup
+  scripts give the build a numeric BUILD_NUMBER, so the default fingerprint
+  is already real.
   User builds leave out adb root and its SELinux domain, so the
   `u:r:adbroot:s0` context that detection apps probe for doesn't exist.
 - `TouchModes`: makes High touch polling rate in Settings > Display read
