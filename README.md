@@ -17,11 +17,6 @@ A patch sits at the path of the project it applies to, for example
 
 ## Features
 
-- `AppLock`: turns on Android 17's own App Lock and adds an App lock page
-  to Settings > Apps for choosing the locked apps, since Pixel Launcher has
-  no lock option. A locked app asks for the fingerprint or screen lock when
-  it opens, and its notifications, recents, shortcuts and widgets stay
-  hidden.
 - `CompactRecentApps`: `config_defaultCompactThrottleMinOomAdj` sets the
   lowest oom_adj a frozen cached app needs to be fully compacted, unless
   DeviceConfig sets `compact_throttle_min_oom_adj`. The device tree raises
