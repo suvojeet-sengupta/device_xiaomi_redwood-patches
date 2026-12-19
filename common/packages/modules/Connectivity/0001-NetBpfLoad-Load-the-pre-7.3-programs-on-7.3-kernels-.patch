@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
+Date: Sat, 19 Dec 2026 22:28:50 +0000
+Subject: [PATCH] NetBpfLoad: Load the pre-7.3 programs on 7.3+ kernels before
+ 27Q2
+
+netd's cgroup programs have two sets of variants: up to 7.3, and from
+7.3 on, and the 7.3+ ones also need the 27Q2 platform. On a 26Q4
+platform with a 7.3 kernel neither set matches, so ingress stats,
+getsockopt and setsockopt never load, netd cannot attach them and init
+reboots with netd1shot-fail about 20 s into boot:
+
+  NetBpfLoad: Unsupported kernel version (7030005).
+  NetBpfLoad: skipping prog schedcls_egress_accecn_eth: kernel version 0x7030005 is outside required range [0x6010000, 0x7030000)
+  init: reboot (netd1shot-fail)
+
+Before 27Q2, choose maps and programs on 7.3+ as for the last kernel
+before 7.3. Only the selection changes: every other check still uses
+the real kernel version, and nothing changes on 27Q2+ or on kernels
+before 7.3.
+---
+ bpf/loader/NetBpfLoad.cpp | 20 ++++++++++++++++----
+ 1 file changed, 16 insertions(+), 4 deletions(-)
+
+diff --git a/bpf/loader/NetBpfLoad.cpp b/bpf/loader/NetBpfLoad.cpp
+index 21c34bc..0a7cfd4 100644
+--- a/bpf/loader/NetBpfLoad.cpp
++++ b/bpf/loader/NetBpfLoad.cpp
+@@ -118,6 +118,13 @@ static_assert(!minSupportedKernelVer, "NetBpfLoad must not assume min kver");
+ static unsigned int page_size = static_cast<unsigned int>(getpagesize());
+ static bool hasKtimeGetBootNs = true;  // required on 5.10+, tested down below for earlier kernels
+ 
++// A platform before 27Q2 has no programs for 7.3+ kernels: their variants need
++// 27Q2, and the older ones stop at 7.3, so netd's cgroup programs would never
++// load and netd1shot would fail. Pick maps and programs there as for the last
++// kernel before 7.3.
++static const unsigned progKernelVer =
++        (!isAtLeast27Q2 && kernelVer >= KVER(7, 3, 0)) ? KVER(7, 3, 0) - 1 : kernelVer;
++
+ struct codeSection {
+     const char* const program_name;
+     const struct bpf_prog_def* const prog_def;
+@@ -366,9 +373,9 @@ static bool prepareLoadMaps(const struct bpf_object* obj, const span<const struc
+             continue;
+         }
+ 
+-        if (kernelVer < md[i].min_kver || kernelVer >= md[i].max_kver) {
++        if (progKernelVer < md[i].min_kver || progKernelVer >= md[i].max_kver) {
+             ALOGD("skipping map %s: kernel version 0x%x is outside required range [0x%x, 0x%x)",
+-                  md[i].name(), kernelVer, md[i].min_kver, md[i].max_kver);
++                  md[i].name(), progKernelVer, md[i].min_kver, md[i].max_kver);
+             bpf_map__set_autocreate(m, false);
+             continue;
+         }
+@@ -389,9 +396,9 @@ static bool prepareLoadProgs(const struct bpf_object* obj, const vector<codeSect
+ 
+         unsigned min_kver = cs[i].prog_def->min_kver;
+         unsigned max_kver = cs[i].prog_def->max_kver;
+-        if (kernelVer < min_kver || kernelVer >= max_kver) {
++        if (progKernelVer < min_kver || progKernelVer >= max_kver) {
+             ALOGD("skipping prog %s: kernel version 0x%x is outside required range [0x%x, 0x%x)",
+-                  cs[i].prog_def->name(), kernelVer, min_kver, max_kver);
++                  cs[i].prog_def->name(), progKernelVer, min_kver, max_kver);
+             bpf_program__set_autoload(prog, false);
+             continue;
+         }
+@@ -853,6 +860,11 @@ static int doLoad(char** argv, char * const envp[]) {
+         if (bad) {
+             ALOGE("Unsupported kernel version (%07x).", kernelVer);
+         }
++
++        if (progKernelVer != kernelVer) {
++            ALOGW("No programs for kernel %07x before 27Q2, loading those for %07x.",
++                  kernelVer, progKernelVer);
++        }
+     }
+ 
+     /* Android 14/U should only launch on 64-bit kernels
+-- 
+2.56.1
+

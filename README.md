@@ -22,6 +22,10 @@ nothing to apply by hand, and patches already applied are skipped.
     the missing namespace; redwood never ships the TV remote app anyway.
     It also adds the `<functional>` include the fingerprint HAL needs with
     QPR2's libc++.
+  - `packages/modules/Connectivity`: lets netbpfload boot a 7.3 kernel on
+    QPR2. netd's programs for 7.3+ need the 27Q2 platform, so before 27Q2
+    it loads the pre-7.3 ones there instead of none, which ended in a
+    netd1shot-fail reboot.
 - `features/<name>/` holds one feature, applied after the fixes in name order
 
 A patch sits at the path of the project it applies to, for example
