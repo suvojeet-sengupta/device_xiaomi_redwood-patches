@@ -1,8 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Wed, 2 Dec 2026 10:33:15 +0000
-Subject: [PATCH] InputMethodService: Let the IME navigation bar be left
- out
+Subject: [PATCH] InputMethodService: Let the IME navigation bar be left out
 
 config_hideImeNavBar makes the IME skip the bar with the back and IME
 switcher buttons that it draws itself. Turning off config_imeDrawsImeNavBar
@@ -10,13 +9,13 @@ does that as well, but it also hands the buttons to whoever draws the
 system navigation bar, and with it off, taps on part of the keyboard
 switched the language instead of reaching the key.
 ---
- .../NavigationBarController.java              | 23 ++++++++++++++++++-
- core/res/res/values/config.xml                |  4 ++++
+ .../NavigationBarController.java              | 26 ++++++++++++++++++-
+ core/res/res/values/config.xml                |  4 +++
  core/res/res/values/symbols.xml               |  1 +
- 3 files changed, 27 insertions(+), 1 deletion(-)
+ 3 files changed, 30 insertions(+), 1 deletion(-)
 
 diff --git a/core/java/android/inputmethodservice/NavigationBarController.java b/core/java/android/inputmethodservice/NavigationBarController.java
-index 48cc0f0..fbd635f 100644
+index 48cc0f0..931b67f 100644
 --- a/core/java/android/inputmethodservice/NavigationBarController.java
 +++ b/core/java/android/inputmethodservice/NavigationBarController.java
 @@ -74,6 +74,9 @@ public final class NavigationBarController implements Window.DecorCallback,
@@ -29,7 +28,7 @@ index 48cc0f0..fbd635f 100644
      /** Whether the IME navigation bar should be drawn. */
      private boolean mImeDrawsImeNavBar;
  
-@@ -435,9 +438,26 @@ public final class NavigationBarController implements Window.DecorCallback,
+@@ -435,9 +438,29 @@ public final class NavigationBarController implements Window.DecorCallback,
          if (mDestroyed) {
              return;
          }
@@ -37,8 +36,11 @@ index 48cc0f0..fbd635f 100644
 +        final boolean drawsImeNavBar = shouldDrawImeNavBar();
 +        if (mImeDrawsImeNavBar != drawsImeNavBar) {
 +            mImeDrawsImeNavBar = drawsImeNavBar;
-+            mService.mWindow.getWindow().getDecorView().getWindowInsetsController()
-+                    .setImeCaptionBarInsetsHeight(getImeCaptionBarHeight(mImeDrawsImeNavBar));
++            final Window window = mDelegate.getWindow();
++            if (window != null) {
++                window.getDecorView().getWindowInsetsController()
++                        .setImeCaptionBarInsetsHeight(getImeCaptionBarHeight(mImeDrawsImeNavBar));
++            }
 +            if (!mImeDrawsImeNavBar) {
 +                uninstallNavigationBarFrameIfNecessary();
 +            }
@@ -49,14 +51,14 @@ index 48cc0f0..fbd635f 100644
  
 +    /** Whether to draw the IME navigation bar, given the request and the user's choice. */
 +    private boolean shouldDrawImeNavBar() {
-+        return mImeDrawsImeNavBarRequested && !mService.getResources().getBoolean(
++        return mImeDrawsImeNavBarRequested && !mDelegate.getResources().getBoolean(
 +                com.android.internal.R.bool.config_hideImeNavBar);
 +    }
 +
      void onDestroy() {
          if (mDestroyed) {
              return;
-@@ -493,8 +513,9 @@ public final class NavigationBarController implements Window.DecorCallback,
+@@ -493,8 +516,9 @@ public final class NavigationBarController implements Window.DecorCallback,
          }
  
          final boolean prevShowImeSwitcherButtonInNavBar = showImeSwitcherButtonInNavBar();
@@ -95,5 +97,5 @@ index 6348289..d2a413c 100644
    <java-symbol type="bool" name="config_navBarNeedsScrim" />
    <java-symbol type="bool" name="config_allowSeamlessRotationDespiteNavBarMoving" />
 -- 
-2.56.1
+2.43.0
 
