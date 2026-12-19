@@ -1,4 +1,4 @@
-From 5bc481700f3d6ec3398f35c9ff43f36b0d853a8c Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Sat, 28 Nov 2026 08:34:00 +0000
 Subject: [PATCH] Settings: Add switches to turn off blur
@@ -21,7 +21,7 @@ Change-Id: I8e3a1f6c2b9d4075a1c3e5f7b9d1a3c5e7f9b1d3
 
 diff --git a/res/values/shade_blur_strings.xml b/res/values/shade_blur_strings.xml
 new file mode 100644
-index 0000000..6f34f42
+index 00000000000..6f34f420de8
 --- /dev/null
 +++ b/res/values/shade_blur_strings.xml
 @@ -0,0 +1,11 @@
@@ -37,13 +37,14 @@ index 0000000..6f34f42
 +    <string name="shade_blur_disabled_summary">Turn off only the blur behind the notification panel and quick settings</string>
 +</resources>
 diff --git a/res/xml/display_settings.xml b/res/xml/display_settings.xml
-index 5951be1..540ad00 100644
+index 90f34c910f2..0a6d3526e95 100644
 --- a/res/xml/display_settings.xml
 +++ b/res/xml/display_settings.xml
-@@ -115,6 +115,20 @@
+@@ -114,6 +114,20 @@
+             android:title="@string/system_navigation_title"
              android:fragment="com.android.settings.gestures.SystemNavigationGestureSettings"
              settings:controller="com.android.settings.gestures.SystemNavigationPreferenceController"/>
- 
++
 +        <com.android.settings.custom.preference.GlobalSettingSwitchPreference
 +            android:key="disable_window_blurs"
 +            android:title="@string/all_blur_disabled_title"
@@ -57,10 +58,9 @@ index 5951be1..540ad00 100644
 +            android:title="@string/shade_blur_disabled_title"
 +            android:summary="@string/shade_blur_disabled_summary"
 +            android:defaultValue="false"/>
-+
      </PreferenceCategory>
  
      <PreferenceCategory
 -- 
-2.43.0
+2.56.1
 

@@ -1,7 +1,8 @@
-From bfa7770e6f2f9662e2e5f1443905d94d31e5fb8b Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Sat, 28 Nov 2026 10:11:06 +0000
-Subject: [PATCH] Settings: Add a switch to hide developer options from apps
+Subject: [PATCH] Settings: Add a switch to hide developer options from
+ apps
 
 Add Hide developer options from apps below Secure lock screen controls
 in the security settings. It sets Settings.Global hide_developer_status,
@@ -19,7 +20,7 @@ Change-Id: I6b2d8f4a1c3e5079b2d4f6a8c1e3b5d7f9a2c4e6
 
 diff --git a/res/values/hide_developer_status_strings.xml b/res/values/hide_developer_status_strings.xml
 new file mode 100644
-index 0000000..3f4ef9f
+index 00000000000..3f4ef9f31e7
 --- /dev/null
 +++ b/res/values/hide_developer_status_strings.xml
 @@ -0,0 +1,9 @@
@@ -33,10 +34,10 @@ index 0000000..3f4ef9f
 +    <string name="hide_developer_status_summary">Apps see developer options, USB debugging and wireless debugging as off</string>
 +</resources>
 diff --git a/res/xml/more_security_privacy_settings.xml b/res/xml/more_security_privacy_settings.xml
-index 6b47b09..65a8e74 100644
+index 9922d3a2275..8fdd28f0295 100644
 --- a/res/xml/more_security_privacy_settings.xml
 +++ b/res/xml/more_security_privacy_settings.xml
-@@ -251,6 +251,13 @@
+@@ -252,6 +252,13 @@
          android:summary="@string/lockscreen_secure_controls_summary"
          android:defaultValue="false"/>
  
@@ -51,7 +52,7 @@ index 6b47b09..65a8e74 100644
          android:order="310"
          android:key="binary_transparency_settings"
 diff --git a/res/xml/security_advanced_settings.xml b/res/xml/security_advanced_settings.xml
-index 55a7401..6796479 100644
+index d2566a47868..315fc6743b4 100644
 --- a/res/xml/security_advanced_settings.xml
 +++ b/res/xml/security_advanced_settings.xml
 @@ -136,6 +136,13 @@
@@ -69,5 +70,5 @@ index 55a7401..6796479 100644
      <PreferenceCategory
          android:order="310"
 -- 
-2.43.0
+2.56.1
 

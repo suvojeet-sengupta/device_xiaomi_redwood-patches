@@ -1,4 +1,4 @@
-From 3bb9fea7e5bd086cec3b4c11880a3a7a88058706 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Fri, 27 Nov 2026 17:18:53 +0000
 Subject: [PATCH] Settings: Add a switch for Low Power Standby
@@ -18,22 +18,22 @@ Change-Id: I5d349f1235bfcc8b5364333d3d276905996d6fa8
  create mode 100644 src/com/android/settings/fuelgauge/LowPowerStandbyPreferenceController.java
 
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index 23e503b..caa38c4 100644
+index b6097aa16ed..2707ca35f48 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
-@@ -26,6 +26,7 @@
-     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
-     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+@@ -29,6 +29,7 @@
+     <uses-permission android:name="android.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA" />
+     <uses-permission android:name="android.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE" />
      <uses-permission android:name="android.permission.DEVICE_POWER" />
 +    <uses-permission android:name="android.permission.MANAGE_LOW_POWER_STANDBY" />
      <uses-permission android:name="android.permission.CHANGE_CONFIGURATION" />
      <uses-permission android:name="android.permission.CONTROL_UI_TRACING" />
      <uses-permission android:name="android.permission.MOUNT_UNMOUNT_FILESYSTEMS" />
 diff --git a/res/values/custom_strings.xml b/res/values/custom_strings.xml
-index d146c2e..9e05bb8 100644
+index 668a14a2187..638ec5361bf 100644
 --- a/res/values/custom_strings.xml
 +++ b/res/values/custom_strings.xml
-@@ -496,4 +496,8 @@
+@@ -505,4 +505,8 @@
      <!-- Gesture navigation: space below the keyboard -->
      <string name="navbar_ime_space_title">Keyboard navigation bar</string>
      <string name="navbar_ime_space_summary">Show the back and keyboard switch buttons below the keyboard. Turn off to remove that space.</string>
@@ -43,7 +43,7 @@ index d146c2e..9e05bb8 100644
 +    <string name="low_power_standby_summary">While the phone is idle, stop background apps from holding it awake or using the network. Messages pushed through Google Play services still arrive.</string>
  </resources>
 diff --git a/res/xml/power_usage_summary.xml b/res/xml/power_usage_summary.xml
-index e42ee4b..362bf22 100644
+index bfba0b2d3de..ffd9b71f851 100644
 --- a/res/xml/power_usage_summary.xml
 +++ b/res/xml/power_usage_summary.xml
 @@ -66,6 +66,12 @@
@@ -61,7 +61,7 @@ index e42ee4b..362bf22 100644
      <com.android.settingslib.widget.UntitledPreferenceCategory
 diff --git a/src/com/android/settings/fuelgauge/LowPowerStandbyPreferenceController.java b/src/com/android/settings/fuelgauge/LowPowerStandbyPreferenceController.java
 new file mode 100644
-index 0000000..1197220
+index 00000000000..119722087bf
 --- /dev/null
 +++ b/src/com/android/settings/fuelgauge/LowPowerStandbyPreferenceController.java
 @@ -0,0 +1,44 @@
@@ -110,5 +110,5 @@ index 0000000..1197220
 +    }
 +}
 -- 
-2.43.0
+2.56.1
 

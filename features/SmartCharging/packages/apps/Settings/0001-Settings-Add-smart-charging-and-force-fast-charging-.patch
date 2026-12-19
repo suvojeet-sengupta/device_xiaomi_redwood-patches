@@ -1,7 +1,8 @@
-From 3cad493bd45cc61084e57cd6ae2b21cef17b447e Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Fri, 27 Nov 2026 17:26:44 +0000
-Subject: [PATCH] Settings: Add smart charging and force fast charging switches
+Subject: [PATCH] Settings: Add smart charging and force fast charging
+ switches
 
 Add two switches to the battery settings for charging modes the device
 sets from persist.sys.smart_charging and persist.sys.force_fast_charge.
@@ -23,10 +24,10 @@ Change-Id: I0fc50f83649eb63eec59c31d61c683b186754dd3
  create mode 100644 src/com/android/settings/fuelgauge/SmartChargingPreferenceController.java
 
 diff --git a/res/values/custom_strings.xml b/res/values/custom_strings.xml
-index 9e05bb8..ef99f660 100644
+index 638ec5361bf..4073db1ec04 100644
 --- a/res/values/custom_strings.xml
 +++ b/res/values/custom_strings.xml
-@@ -500,4 +500,10 @@
+@@ -509,4 +509,10 @@
      <!-- Battery: Low Power Standby -->
      <string name="low_power_standby_title">Low power standby</string>
      <string name="low_power_standby_summary">While the phone is idle, stop background apps from holding it awake or using the network. Messages pushed through Google Play services still arrive.</string>
@@ -38,7 +39,7 @@ index 9e05bb8..ef99f660 100644
 +    <string name="force_fast_charge_summary">Charge at full speed even while the phone is warm or in use. The phone gets hotter while charging. Turns off smart charging.</string>
  </resources>
 diff --git a/res/xml/power_usage_summary.xml b/res/xml/power_usage_summary.xml
-index 362bf22..2bd8b07 100644
+index ffd9b71f851..e88964ee22e 100644
 --- a/res/xml/power_usage_summary.xml
 +++ b/res/xml/power_usage_summary.xml
 @@ -99,6 +99,19 @@
@@ -63,7 +64,7 @@ index 362bf22..2bd8b07 100644
          android:title="@string/battery_footer_summary"
 diff --git a/src/com/android/settings/fuelgauge/ChargingModePreferenceController.java b/src/com/android/settings/fuelgauge/ChargingModePreferenceController.java
 new file mode 100644
-index 0000000..4987cd2
+index 00000000000..4987cd23733
 --- /dev/null
 +++ b/src/com/android/settings/fuelgauge/ChargingModePreferenceController.java
 @@ -0,0 +1,76 @@
@@ -145,7 +146,7 @@ index 0000000..4987cd2
 +}
 diff --git a/src/com/android/settings/fuelgauge/ForceFastChargePreferenceController.java b/src/com/android/settings/fuelgauge/ForceFastChargePreferenceController.java
 new file mode 100644
-index 0000000..97a9a16
+index 00000000000..97a9a162965
 --- /dev/null
 +++ b/src/com/android/settings/fuelgauge/ForceFastChargePreferenceController.java
 @@ -0,0 +1,15 @@
@@ -166,7 +167,7 @@ index 0000000..97a9a16
 +}
 diff --git a/src/com/android/settings/fuelgauge/SmartChargingPreferenceController.java b/src/com/android/settings/fuelgauge/SmartChargingPreferenceController.java
 new file mode 100644
-index 0000000..88ff0dc
+index 00000000000..88ff0dc0846
 --- /dev/null
 +++ b/src/com/android/settings/fuelgauge/SmartChargingPreferenceController.java
 @@ -0,0 +1,15 @@
@@ -186,5 +187,5 @@ index 0000000..88ff0dc
 +    }
 +}
 -- 
-2.43.0
+2.56.1
 

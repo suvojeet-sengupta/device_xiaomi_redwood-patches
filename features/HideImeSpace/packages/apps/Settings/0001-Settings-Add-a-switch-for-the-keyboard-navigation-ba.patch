@@ -1,4 +1,4 @@
-From a3d4b78cafcf9f7f66b5353a3a34264c03739bec Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Thu, 19 Nov 2026 12:21:12 +0000
 Subject: [PATCH] Settings: Add a switch for the keyboard navigation bar
@@ -23,20 +23,20 @@ Change-Id: I33ab82fafa5de800a7fdbb651bce03292eade562
  create mode 100644 src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java
 
 diff --git a/res/values/custom_strings.xml b/res/values/custom_strings.xml
-index 982a87f..d146c2e 100644
+index 991021d1b40..668a14a2187 100644
 --- a/res/values/custom_strings.xml
 +++ b/res/values/custom_strings.xml
-@@ -492,4 +492,8 @@
-     <string name="spoof_show_system">Show system apps</string>
-     <string name="spoof_filter">Filter</string>
-     <string name="spoof_no_apps">No matching apps</string>
+@@ -501,4 +501,8 @@
+     <string name="charging_optimization_footer_adaptive">To extend battery lifespan, Adaptive Charging holds the charge and finishes charging before your next alarm. If no alarm is set, your device charges normally.</string>
+     <string name="charging_optimization_footer_limit">This helps extend battery lifespan. Charging stops at the limit while the device stays plugged in.</string>
+     <string name="charging_optimization_illustration_description">Charging optimization animation</string>
 +
 +    <!-- Gesture navigation: space below the keyboard -->
 +    <string name="navbar_ime_space_title">Keyboard navigation bar</string>
 +    <string name="navbar_ime_space_summary">Show the back and keyboard switch buttons below the keyboard. Turn off to remove that space.</string>
  </resources>
 diff --git a/res/xml/gesture_navigation_settings.xml b/res/xml/gesture_navigation_settings.xml
-index d271985..a4817ff 100644
+index d2719853346..a4817ff108b 100644
 --- a/res/xml/gesture_navigation_settings.xml
 +++ b/res/xml/gesture_navigation_settings.xml
 @@ -34,6 +34,12 @@
@@ -54,7 +54,7 @@ index d271985..a4817ff 100644
          android:persistent="false"
 diff --git a/src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java b/src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java
 new file mode 100644
-index 0000000..2b61d8b
+index 00000000000..2b61d8b62cd
 --- /dev/null
 +++ b/src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java
 @@ -0,0 +1,82 @@
@@ -141,5 +141,5 @@ index 0000000..2b61d8b
 +    }
 +}
 -- 
-2.43.0
+2.56.1
 

@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Sun, 29 Nov 2026 18:33:08 +0000
-Subject: [PATCH] Settings: Add back arrow and sensitivity options to gesture
- navigation
+Subject: [PATCH] Settings: Add back arrow and sensitivity options to
+ gesture navigation
 
 Add a switch to the gesture navigation settings that hides the back
 gesture arrow, which SystemUI follows, and let the back sensitivity
@@ -21,7 +21,7 @@ Change-Id: I098c16d1ac170399fc0f8bbc9b30a2be2de07941
 
 diff --git a/res/values/gesture_extras_strings.xml b/res/values/gesture_extras_strings.xml
 new file mode 100644
-index 0000000..464a84f
+index 00000000000..464a84ff935
 --- /dev/null
 +++ b/res/values/gesture_extras_strings.xml
 @@ -0,0 +1,9 @@
@@ -35,7 +35,7 @@ index 0000000..464a84f
 +    <string name="back_gesture_arrow_hidden_summary">Don\'t draw the arrow while you swipe from the edge. The back gesture still works.</string>
 +</resources>
 diff --git a/res/xml/gesture_navigation_settings.xml b/res/xml/gesture_navigation_settings.xml
-index a4817ff..cb03fc8 100644
+index a4817ff108b..cb03fc86907 100644
 --- a/res/xml/gesture_navigation_settings.xml
 +++ b/res/xml/gesture_navigation_settings.xml
 @@ -40,6 +40,12 @@
@@ -53,7 +53,7 @@ index a4817ff..cb03fc8 100644
          android:persistent="false"
 diff --git a/src/com/android/settings/gestures/BackGestureArrowHiddenPreferenceController.java b/src/com/android/settings/gestures/BackGestureArrowHiddenPreferenceController.java
 new file mode 100644
-index 0000000..3ab4edc
+index 00000000000..3ab4edc1d4a
 --- /dev/null
 +++ b/src/com/android/settings/gestures/BackGestureArrowHiddenPreferenceController.java
 @@ -0,0 +1,41 @@
@@ -99,10 +99,10 @@ index 0000000..3ab4edc
 +    }
 +}
 diff --git a/src/com/android/settings/gestures/GestureNavigationSettingsFragment.java b/src/com/android/settings/gestures/GestureNavigationSettingsFragment.java
-index b0f10b6..00d159a 100644
+index 3e011aa6ebb..dfca80c8729 100644
 --- a/src/com/android/settings/gestures/GestureNavigationSettingsFragment.java
 +++ b/src/com/android/settings/gestures/GestureNavigationSettingsFragment.java
-@@ -151,6 +151,8 @@ public class GestureNavigationSettingsFragment extends DashboardFragment {
+@@ -152,6 +152,8 @@ public class GestureNavigationSettingsFragment extends DashboardFragment {
          pref.setUpdatesContinuously(true);
          pref.setHapticFeedbackMode(SeekBarPreference.HAPTIC_FEEDBACK_MODE_ON_TICKS);
          pref.setSliderIncrement(1);
@@ -111,3 +111,6 @@ index b0f10b6..00d159a 100644
  
          final String settingsKey = key == LEFT_EDGE_SEEKBAR_KEY
                  ? Settings.Secure.BACK_GESTURE_INSET_SCALE_LEFT
+-- 
+2.56.1
+
