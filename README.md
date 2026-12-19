@@ -1,11 +1,16 @@
 # Source patches for redwood on PixelOS
 
-Patches for the POCO X5 Pro 5G (redwood) on PixelOS 17, kept out of
+Patches for the POCO X5 Pro 5G (redwood) on PixelOS 17.2 (Android 17
+QPR2, `seventeen-qpr2`), kept out of
 [the device tree](https://github.com/suvojeet-sengupta/device_xiaomi_redwood)
-so that it only holds device files. The `clo-6.12` branch has the Paranoid
+so that it only holds device files. The `pixelos` branch has them for
+PixelOS 17 (`seventeen`), and the `clo-6.12` branch has the Paranoid
 Android and PenguinOS patches.
 
-The redwood local manifest syncs this branch to `device/xiaomi/redwood-patches`.
+QPR2 has App Lock built in (Settings > Security & privacy > App lock), so
+the App Lock feature is gone from this branch.
+
+The redwood local manifest (`seventeen-qpr2-setup`) syncs this branch to `device/xiaomi/redwood-patches`.
 `envsetup.sh` then runs `vendorsetup.sh`, which applies the patches. There is
 nothing to apply by hand, and patches already applied are skipped.
 
@@ -87,3 +92,9 @@ A patch sits at the path of the project it applies to, for example
   bottom of every screen shows the installed build and kernel, and what the
   `ota` branch's `info/<device>.json` sets: Maintained by, a Donate button,
   a notice and up to six links.
+
+  On QPR2, PixelOS fixed the changelog loading itself, and reworked the
+  Updater screens, so `0003`-`0006` (the info card, the changelog button
+  and the update cards) don't apply yet and vendorsetup.sh skips them.
+  `0001` and `0002` apply. The four need rebasing on PixelOS's
+  seventeen-qpr2 Updater, without the changelog fix in `0003`.
