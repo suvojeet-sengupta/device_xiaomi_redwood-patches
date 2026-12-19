@@ -73,7 +73,7 @@ index d2fbdf5..242356e 100644
 +')
  
  # Use HALs
- hal_client_domain(system_server, hal_lineage_health)
+ hal_client_domain(system_server, hal_lineage_accessories)
 -- 
 2.43.0
 
