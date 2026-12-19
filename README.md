@@ -15,6 +15,8 @@ The redwood local manifest (`seventeen-qpr2-setup`) syncs this branch to `device
 nothing to apply by hand, and patches already applied are skipped.
 
 - `common/` holds fixes
+  - `build/blueprint`: stops writing the Siso-only `remote_enabled` rule
+    variable, which older ninja builds (ServerHive's `/opt/ninja`) reject.
   - `hardware/xiaomi`: drops RemoteButtons. LineageOS moved its common code
     to `device/lineage/atv`, which PixelOS doesn't sync, so soong stops on
     the missing namespace; redwood never ships the TV remote app anyway.
