@@ -1,4 +1,4 @@
-From 68e93cf7811256a13b46481a1c962a53e752af65 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Sat, 28 Nov 2026 07:27:16 +0000
 Subject: [PATCH] SystemUI: Add a sound mode tile
@@ -18,26 +18,26 @@ Change-Id: I467504b010fc2a9c721b1fa5e388a9b59f1cb8d9
  create mode 100644 packages/SystemUI/src/com/android/systemui/qs/tiles/SoundTile.java
 
 diff --git a/packages/SystemUI/res/values/config.xml b/packages/SystemUI/res/values/config.xml
-index a467f97e3..d1734d70c 100644
+index b4f67a4..5610a93 100644
 --- a/packages/SystemUI/res/values/config.xml
 +++ b/packages/SystemUI/res/values/config.xml
-@@ -107,7 +107,7 @@
+@@ -124,7 +124,7 @@
  
-     <!-- Tiles native to System UI. Order should match "quick_settings_tiles_default" -->
+     <!-- Tiles native to System UI -->
      <string name="quick_settings_tiles_stock" translatable="false">
--        internet,wifi,bt,flashlight,dnd,modes_dnd,alarm,airplane,nfc,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,location,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,font_scaling,record_issue,hearing_devices,notes,desktopeffects,cell,caffeine,heads_up,sync,ambient_display,usb_tether,aod,powershare,reading_mode,vpn,auto_brightness,data_switch
-+        internet,wifi,bt,flashlight,dnd,modes_dnd,alarm,airplane,nfc,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,location,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,font_scaling,record_issue,hearing_devices,notes,desktopeffects,cell,caffeine,heads_up,sync,ambient_display,usb_tether,aod,powershare,reading_mode,vpn,auto_brightness,data_switch,sound
+-        internet,wifi,bt,flashlight,dnd,modes_dnd,alarm,airplane,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,location,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,font_scaling,record_issue,hearing_devices,notes,cell,battery_charging,ime,wireless_connected_displays,camera,caffeine,heads_up,sync,ambient_display,usb_tether,aod,powershare,reading_mode,nfc,vpn,auto_brightness,data_switch
++        internet,wifi,bt,flashlight,dnd,modes_dnd,alarm,airplane,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,location,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,font_scaling,record_issue,hearing_devices,notes,cell,battery_charging,ime,wireless_connected_displays,camera,caffeine,heads_up,sync,ambient_display,usb_tether,aod,powershare,reading_mode,nfc,vpn,auto_brightness,data_switch,sound
      </string>
  
      <!-- The tiles to display in QuickSettings -->
 diff --git a/packages/SystemUI/res/values/custom_strings.xml b/packages/SystemUI/res/values/custom_strings.xml
-index a790c1042..4ba95d694 100644
+index 0bf0c83..7b6a746 100644
 --- a/packages/SystemUI/res/values/custom_strings.xml
 +++ b/packages/SystemUI/res/values/custom_strings.xml
-@@ -121,4 +121,10 @@
-     <string name="flashlight_strength_title">Flashlight Strength</string>
-     <string name="flashlight_strength_turn_off">Turn off</string>
-     <string name="flashlight_strength_turn_on">Turn on</string>
+@@ -111,4 +111,10 @@
+     <string name="global_action_restart_download_progress">Restarting to download mode\u2026</string>
+     <!-- Button to restart SystemUI, within the Restart Options dialog -->
+     <string name="global_action_restart_systemui">SystemUI</string>
 +
 +    <!-- Sound mode tile -->
 +    <string name="quick_settings_sound_label">Sound</string>
@@ -46,7 +46,7 @@ index a790c1042..4ba95d694 100644
 +    <string name="quick_settings_sound_silent">Silent</string>
  </resources>
 diff --git a/packages/SystemUI/src/com/android/systemui/custom/CustomModule.kt b/packages/SystemUI/src/com/android/systemui/custom/CustomModule.kt
-index 1c889ad23..dfab58396 100644
+index 1c889ad..dfab583 100644
 --- a/packages/SystemUI/src/com/android/systemui/custom/CustomModule.kt
 +++ b/packages/SystemUI/src/com/android/systemui/custom/CustomModule.kt
 @@ -28,6 +28,7 @@ import com.android.systemui.qs.tiles.DataSwitchTile
@@ -102,7 +102,7 @@ index 1c889ad23..dfab58396 100644
          @StringKey(POWERSHARE_TILE_SPEC)
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/tiles/SoundTile.java b/packages/SystemUI/src/com/android/systemui/qs/tiles/SoundTile.java
 new file mode 100644
-index 000000000..b70e8eeb8
+index 0000000..b70e8ee
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/qs/tiles/SoundTile.java
 @@ -0,0 +1,146 @@
@@ -253,5 +253,5 @@ index 000000000..b70e8eeb8
 +    }
 +}
 -- 
-2.43.0
+2.56.1
 

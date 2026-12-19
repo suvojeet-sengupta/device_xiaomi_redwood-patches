@@ -1,4 +1,4 @@
-From e18f4527f690a2cac3460c876a753e8905e0371b Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Sat, 28 Nov 2026 07:17:47 +0000
 Subject: [PATCH] SystemUI: Add secure lock screen controls
@@ -20,10 +20,10 @@ Change-Id: I68af60c8212efae76b125a403460330ed7204b18
  create mode 100644 packages/SystemUI/src/com/android/systemui/util/LockscreenSecureControls.java
 
 diff --git a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
-index 8b484bb43..7b90c30ca 100644
+index bfc6ac3..7db6fd3 100644
 --- a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
 +++ b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
-@@ -116,6 +116,7 @@ import com.android.internal.util.EmergencyAffordanceManager;
+@@ -115,6 +115,7 @@ import com.android.internal.util.EmergencyAffordanceManager;
  import com.android.internal.util.ScreenshotHelper;
  import com.android.internal.widget.LockPatternUtils;
  import com.android.keyguard.KeyguardUpdateMonitor;
@@ -44,10 +44,10 @@ index 8b484bb43..7b90c30ca 100644
          prepareDialog();
  
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileImpl.java b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileImpl.java
-index 67d901ec8..ca7e2b7d8 100644
+index 99dcad0..68d6655 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/qs/tileimpl/QSTileImpl.java
-@@ -56,6 +56,7 @@ import com.android.internal.logging.UiEventLogger;
+@@ -60,6 +60,7 @@ import com.android.internal.logging.UiEventLogger;
  import com.android.settingslib.RestrictedLockUtils;
  import com.android.settingslib.RestrictedLockUtilsInternal;
  import com.android.settingslib.graph.SignalDrawable;
@@ -55,7 +55,7 @@ index 67d901ec8..ca7e2b7d8 100644
  import com.android.systemui.Dumpable;
  import com.android.systemui.Flags;
  import com.android.systemui.animation.ActivityTransitionAnimator;
-@@ -293,6 +294,10 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
+@@ -314,6 +315,10 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
  
      @Override
      public void click(@Nullable Expandable expandable) {
@@ -66,7 +66,7 @@ index 67d901ec8..ca7e2b7d8 100644
          mMetricsLogger.write(populate(new LogMaker(ACTION_QS_CLICK).setType(TYPE_ACTION)
                  .addTaggedData(FIELD_STATUS_BAR_STATE,
                          mStatusBarStateController.getState())));
-@@ -308,6 +313,10 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
+@@ -329,6 +334,10 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
  
      @Override
      public void secondaryClick(@Nullable Expandable expandable) {
@@ -78,7 +78,7 @@ index 67d901ec8..ca7e2b7d8 100644
                  .addTaggedData(FIELD_STATUS_BAR_STATE,
                          mStatusBarStateController.getState())));
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/tiles/base/ui/viewmodel/QSTileViewModelAdapter.kt b/packages/SystemUI/src/com/android/systemui/qs/tiles/base/ui/viewmodel/QSTileViewModelAdapter.kt
-index ff9c32cbe..e89cc426d 100644
+index ff9c32c..e89cc42 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/tiles/base/ui/viewmodel/QSTileViewModelAdapter.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/tiles/base/ui/viewmodel/QSTileViewModelAdapter.kt
 @@ -25,6 +25,7 @@ import com.android.systemui.animation.Expandable
@@ -141,7 +141,7 @@ index ff9c32cbe..e89cc426d 100644
  
 diff --git a/packages/SystemUI/src/com/android/systemui/util/LockscreenSecureControls.java b/packages/SystemUI/src/com/android/systemui/util/LockscreenSecureControls.java
 new file mode 100644
-index 000000000..381ed1829
+index 0000000..381ed18
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/util/LockscreenSecureControls.java
 @@ -0,0 +1,45 @@
@@ -191,5 +191,5 @@ index 000000000..381ed1829
 +    }
 +}
 -- 
-2.43.0
+2.56.1
 

@@ -1,4 +1,4 @@
-From cf82255034ee035f0a69dc842b20634b9ae8c6d4 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Sat, 28 Nov 2026 08:34:00 +0000
 Subject: [PATCH] SystemUI: Add a switch to turn off the shade blur
@@ -16,7 +16,7 @@ Change-Id: I5b1d7c2e9a4f3086d1e2c7b8a9f0e1d2c3b4a5f6
  2 files changed, 59 insertions(+), 1 deletion(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/BlurUtils.kt b/packages/SystemUI/src/com/android/systemui/statusbar/BlurUtils.kt
-index 50356e510..04462e26e 100644
+index 6a199e1..6ab29a8 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/BlurUtils.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/BlurUtils.kt
 @@ -19,12 +19,14 @@ package com.android.systemui.statusbar
@@ -80,7 +80,7 @@ index 50356e510..04462e26e 100644
      }
  
      @VisibleForTesting
-@@ -242,6 +266,7 @@ constructor(
+@@ -262,6 +286,7 @@ constructor(
       */
      open fun supportsBlursOnWindows(): Boolean {
          return supportsBlursOnWindowsBase() &&
@@ -88,7 +88,7 @@ index 50356e510..04462e26e 100644
              crossWindowBlurListeners != null &&
              crossWindowBlurListeners.isCrossWindowBlurEnabled
      }
-@@ -261,6 +286,7 @@ constructor(
+@@ -281,6 +306,7 @@ constructor(
              it.println("supportsBlursOnWindows: ${supportsBlursOnWindows()}")
              it.println("CROSS_WINDOW_BLUR_SUPPORTED: $CROSS_WINDOW_BLUR_SUPPORTED")
              it.println("isHighEndGfx: ${ActivityManager.isHighEndGfx()}")
@@ -96,7 +96,7 @@ index 50356e510..04462e26e 100644
          }
      }
  
-@@ -301,6 +327,8 @@ constructor(
+@@ -321,6 +347,8 @@ constructor(
  
      companion object {
          const val TRACK_NAME = "BlurUtils"
@@ -106,7 +106,7 @@ index 50356e510..04462e26e 100644
          private val PREPARE_BLUR_TRACE_NAME = BlurUtils::class.java.name + "::prepareBlur"
          private val APPLY_BLUR_TRACE_NAME = BlurUtils::class.java.name + "::applyBlur"
 diff --git a/packages/SystemUI/src/com/android/systemui/window/data/repository/WindowRootViewBlurRepository.kt b/packages/SystemUI/src/com/android/systemui/window/data/repository/WindowRootViewBlurRepository.kt
-index 5b015ec32..c10b7973f 100644
+index c0204a3..7a8100b 100644
 --- a/packages/SystemUI/src/com/android/systemui/window/data/repository/WindowRootViewBlurRepository.kt
 +++ b/packages/SystemUI/src/com/android/systemui/window/data/repository/WindowRootViewBlurRepository.kt
 @@ -18,19 +18,29 @@ package com.android.systemui.window.data.repository
@@ -139,7 +139,7 @@ index 5b015ec32..c10b7973f 100644
  import kotlinx.coroutines.flow.SharingStarted
  import kotlinx.coroutines.flow.StateFlow
  import kotlinx.coroutines.flow.stateIn
-@@ -70,6 +80,8 @@ constructor(
+@@ -77,6 +87,8 @@ constructor(
      crossWindowBlurListeners: CrossWindowBlurListeners,
      @Main private val executor: Executor,
      @Application private val scope: CoroutineScope,
@@ -147,17 +147,17 @@ index 5b015ec32..c10b7973f 100644
 +    @Background bgDispatcher: CoroutineDispatcher,
  ) : WindowRootViewBlurRepository {
  
-     override val trackingShadeMotion = MutableStateFlow(false)
-@@ -78,7 +90,7 @@ constructor(
+     @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
+@@ -90,7 +102,7 @@ constructor(
  
-     override val scaleRequestedByShade = MutableStateFlow(1.0f)
+     override val hasBlursActive = MutableStateFlow(false)
  
 -    override val isBlurSupported: StateFlow<Boolean> =
 +    private val crossWindowBlurEnabled =
          conflatedCallbackFlow {
                  val sendUpdate =
                      Consumer<Boolean> { value: Boolean ->
-@@ -92,6 +104,24 @@ constructor(
+@@ -104,6 +116,24 @@ constructor(
                  sendUpdate.accept(crossWindowBlurListeners.isCrossWindowBlurEnabled)
  
                  awaitClose { crossWindowBlurListeners.removeListener(sendUpdate) }
@@ -183,5 +183,5 @@ index 5b015ec32..c10b7973f 100644
              .stateIn(scope, SharingStarted.Eagerly, false)
  
 -- 
-2.43.0
+2.56.1
 

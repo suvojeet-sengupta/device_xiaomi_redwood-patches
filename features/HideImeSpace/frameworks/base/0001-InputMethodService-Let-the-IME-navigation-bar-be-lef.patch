@@ -1,7 +1,8 @@
-From 9135d7b9ea27e2eae33f47a3b7abb22856413822 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Wed, 2 Dec 2026 10:33:15 +0000
-Subject: [PATCH] InputMethodService: Let the IME navigation bar be left out
+Subject: [PATCH] InputMethodService: Let the IME navigation bar be left
+ out
 
 config_hideImeNavBar makes the IME skip the bar with the back and IME
 switcher buttons that it draws itself. Turning off config_imeDrawsImeNavBar
@@ -15,10 +16,10 @@ switched the language instead of reaching the key.
  3 files changed, 27 insertions(+), 1 deletion(-)
 
 diff --git a/core/java/android/inputmethodservice/NavigationBarController.java b/core/java/android/inputmethodservice/NavigationBarController.java
-index caf8ca94f..62cf8d1c1 100644
+index 48cc0f0..fbd635f 100644
 --- a/core/java/android/inputmethodservice/NavigationBarController.java
 +++ b/core/java/android/inputmethodservice/NavigationBarController.java
-@@ -67,6 +67,9 @@ final class NavigationBarController implements Window.DecorCallback,
+@@ -74,6 +74,9 @@ public final class NavigationBarController implements Window.DecorCallback,
  
      private boolean mDestroyed = false;
  
@@ -28,7 +29,7 @@ index caf8ca94f..62cf8d1c1 100644
      /** Whether the IME navigation bar should be drawn. */
      private boolean mImeDrawsImeNavBar;
  
-@@ -359,9 +362,26 @@ final class NavigationBarController implements Window.DecorCallback,
+@@ -435,9 +438,26 @@ public final class NavigationBarController implements Window.DecorCallback,
          if (mDestroyed) {
              return;
          }
@@ -55,7 +56,7 @@ index caf8ca94f..62cf8d1c1 100644
      void onDestroy() {
          if (mDestroyed) {
              return;
-@@ -413,8 +433,9 @@ final class NavigationBarController implements Window.DecorCallback,
+@@ -493,8 +513,9 @@ public final class NavigationBarController implements Window.DecorCallback,
          }
  
          final boolean prevShowImeSwitcherButtonInNavBar = showImeSwitcherButtonInNavBar();
@@ -67,10 +68,10 @@ index caf8ca94f..62cf8d1c1 100644
                  (navButtonFlags & InputMethodNavButtonFlags.SHOW_IME_SWITCHER_BUTTON) != 0;
          mImeSwitcherButtonEnabled =
 diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
-index 4d1017448..40c93f2f0 100644
+index eee0878..eec109f 100644
 --- a/core/res/res/values/config.xml
 +++ b/core/res/res/values/config.xml
-@@ -4705,6 +4705,10 @@
+@@ -4821,6 +4821,10 @@
      <!-- Controls whether the IME renders the back and IME switcher buttons or not. -->
      <bool name="config_imeDrawsImeNavBar">false</bool>
  
@@ -82,10 +83,10 @@ index 4d1017448..40c93f2f0 100644
           show. -->
      <bool name="config_navBarAlwaysShowOnSideEdgeGesture">false</bool>
 diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
-index 257f4e0e6..578c98991 100644
+index 6348289..d2a413c 100644
 --- a/core/res/res/values/symbols.xml
 +++ b/core/res/res/values/symbols.xml
-@@ -3317,6 +3317,7 @@
+@@ -3381,6 +3381,7 @@
    <java-symbol type="bool" name="config_navBarCanMove" />
    <java-symbol type="bool" name="config_navBarTapThrough" />
    <java-symbol type="bool" name="config_imeDrawsImeNavBar" />
@@ -94,5 +95,5 @@ index 257f4e0e6..578c98991 100644
    <java-symbol type="bool" name="config_navBarNeedsScrim" />
    <java-symbol type="bool" name="config_allowSeamlessRotationDespiteNavBarMoving" />
 -- 
-2.43.0
+2.56.1
 

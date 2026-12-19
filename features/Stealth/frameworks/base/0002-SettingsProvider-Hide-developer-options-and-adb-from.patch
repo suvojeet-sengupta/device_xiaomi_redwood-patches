@@ -1,7 +1,7 @@
-From a8008eb7846a22a17177aa7b33f071cac575f81a Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Sat, 28 Nov 2026 10:10:02 +0000
-Subject: [PATCH 2/2] SettingsProvider: Hide developer options and adb from
+Subject: [PATCH] SettingsProvider: Hide developer options and adb from
  apps
 
 Apps read development_settings_enabled, adb_enabled and adb_wifi_enabled
@@ -19,18 +19,18 @@ Change-Id: I33a021b87837945347f29fb0a392862cafea365f
  1 file changed, 72 insertions(+), 1 deletion(-)
 
 diff --git a/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java b/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java
-index 8ddd1673e..f628f8868 100644
+index 4d65603..27f483e 100644
 --- a/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java
 +++ b/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java
-@@ -439,6 +439,7 @@ public class SettingsProvider extends ContentProvider {
-             mHandlerThread.start();
+@@ -445,6 +445,7 @@ public class SettingsProvider extends ContentProvider {
+             LooperDoctor.install(mHandlerThread);
              handler = new Handler(mHandlerThread.getLooper());
              mSettingsRegistry = new SettingsRegistry(mHandlerThread.getLooper());
 +            sInstance = this;
          }
          SettingsState.cacheSystemPackageNamesAndSystemSignature(getContext());
          synchronized (mLock) {
-@@ -1565,6 +1566,9 @@ public class SettingsProvider extends ContentProvider {
+@@ -1597,6 +1598,9 @@ public class SettingsProvider extends ContentProvider {
                      continue;
                  }
                  String value = getEffectiveValue(setting, sReadableGlobalSettingsWithRedactedValue);
@@ -40,7 +40,7 @@ index 8ddd1673e..f628f8868 100644
                  appendSettingToCursor(result, String.valueOf(setting.getId()), setting.getName(),
                          value, String.valueOf(setting.isValuePreservedInRestore()));
              }
-@@ -1768,6 +1772,9 @@ public class SettingsProvider extends ContentProvider {
+@@ -1800,6 +1804,9 @@ public class SettingsProvider extends ContentProvider {
                  }
  
                  String value = getEffectiveValue(setting, sReadableSecureSettingsWithRedactedValue);
@@ -50,7 +50,7 @@ index 8ddd1673e..f628f8868 100644
                  appendSettingToCursor(result, String.valueOf(setting.getId()), setting.getName(),
                          value, String.valueOf(setting.isValuePreservedInRestore()));
              }
-@@ -2049,6 +2056,9 @@ public class SettingsProvider extends ContentProvider {
+@@ -2081,6 +2088,9 @@ public class SettingsProvider extends ContentProvider {
                      continue;
                  }
                  String value = getEffectiveValue(setting, sReadableSystemSettingsWithRedactedValue);
@@ -60,7 +60,7 @@ index 8ddd1673e..f628f8868 100644
                  appendSettingToCursor(result, String.valueOf(setting.getId()), setting.getName(),
                          value, String.valueOf(setting.isValuePreservedInRestore()));
              }
-@@ -2456,12 +2466,65 @@ public class SettingsProvider extends ContentProvider {
+@@ -2488,12 +2498,65 @@ public class SettingsProvider extends ContentProvider {
          return mSettingsRegistry.getSettingsNamesLocked(settingsType, userId, deviceId);
      }
  
@@ -113,7 +113,7 @@ index 8ddd1673e..f628f8868 100644
 +        return sDeveloperStatusSettings.contains(name) ? "0" : null;
 +    }
 +
-     private static String getEffectiveValue(Setting setting,
+     private String getEffectiveValue(Setting setting,
              @Nullable ArrayMap<String, String> redactedSettingsMap) {
          if (setting == null || setting.isNull()) {
              return null;
@@ -123,10 +123,10 @@ index 8ddd1673e..f628f8868 100644
 +            return hiddenDeveloperValue(setting.getName());
 +        }
 +
-         if (!ENABLE_REDACTED_VALUE_FOR_READABLE) {
+         if (!android.provider.Flags.enableRedactedValueForReadableV2()) {
              return setting.getValue();
          }
-@@ -2880,6 +2943,11 @@ public class SettingsProvider extends ContentProvider {
+@@ -2915,6 +2978,11 @@ public class SettingsProvider extends ContentProvider {
              if (setting == null || setting.isNull()) {
                  return NULL_SETTING_BUNDLE;
              }
@@ -138,7 +138,7 @@ index 8ddd1673e..f628f8868 100644
              return Bundle.forPair(Settings.NameValueTable.VALUE, setting.getValue());
          }
          Bundle result = new Bundle();
-@@ -3115,8 +3183,11 @@ public class SettingsProvider extends ContentProvider {
+@@ -3153,8 +3221,11 @@ public class SettingsProvider extends ContentProvider {
              return new MatrixCursor(projection, 0);
          }
  
@@ -152,5 +152,5 @@ index 8ddd1673e..f628f8868 100644
                  String.valueOf(setting.isValuePreservedInRestore()));
          return cursor;
 -- 
-2.43.0
+2.56.1
 

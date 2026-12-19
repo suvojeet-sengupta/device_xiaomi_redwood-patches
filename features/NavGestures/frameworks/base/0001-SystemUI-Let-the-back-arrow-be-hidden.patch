@@ -12,7 +12,7 @@ Change-Id: Ibbd2c118c346a978907cd29339f61496cab81465
  1 file changed, 15 insertions(+), 1 deletion(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/BackPanelController.kt b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/BackPanelController.kt
-index b628a68b7..2aa3a5f0b 100644
+index c34b44f..b75aa3b 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/BackPanelController.kt
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/BackPanelController.kt
 @@ -21,6 +21,8 @@ import android.graphics.Color
@@ -34,7 +34,7 @@ index b628a68b7..2aa3a5f0b 100644
  class BackPanelController
  @AssistedInject
  constructor(
-@@ -625,6 +630,14 @@ constructor(
+@@ -632,6 +637,14 @@ constructor(
          windowManager.removeView(mView)
      }
  
@@ -49,7 +49,7 @@ index b628a68b7..2aa3a5f0b 100644
      override fun setIsLeftPanel(isLeftPanel: Boolean) {
          mView.isLeftPanel = isLeftPanel
          layoutParams.gravity =
-@@ -897,7 +910,8 @@ constructor(
+@@ -904,7 +917,8 @@ constructor(
                  mView.isVisible = false
              }
              GestureState.ENTRY -> {
@@ -59,3 +59,6 @@ index b628a68b7..2aa3a5f0b 100644
  
                  updateRestingArrowDimens()
                  gestureEntryTime = systemClock.uptimeMillis()
+-- 
+2.56.1
+
