@@ -2,7 +2,7 @@
 
 Patches for the POCO X5 Pro 5G (redwood) on PixelOS 17.2 (Android 17
 QPR2, `seventeen-qpr2`), kept out of
-[the device tree](https://github.com/suvojeet-sengupta/device_xiaomi_redwood)
+[the device tree](https://github.com/xiaomi-sm7325-devs/device_xiaomi_redwood)
 so that it only holds device files. The `pixelos` branch has them for
 PixelOS 17 (`seventeen`), and the `clo-6.12` branch has the Paranoid
 Android and PenguinOS patches.
