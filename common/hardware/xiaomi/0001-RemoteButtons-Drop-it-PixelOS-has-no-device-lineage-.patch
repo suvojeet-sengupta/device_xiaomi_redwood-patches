@@ -1,4 +1,4 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From a2f38f6e0ffcc6812f3b92d02d760bd3fb8032a7 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Sat, 19 Dec 2026 07:03:17 +0000
 Subject: [PATCH] RemoteButtons: Drop it, PixelOS has no device/lineage/atv
@@ -15,8 +15,8 @@ The app pairs Xiaomi TV remotes; redwood is a phone and never ships it.
  packages/RemoteButtons/AndroidManifest.xml    |  15 --
  .../RemoteButtons/assets/xiaomi_ir.sqlite     | Bin 712704 -> 0 bytes
  .../remote/xiaomi/XiaomiRemoteInfo.kt         |  71 ---------
- .../remote/xiaomi/XiaomiRemoteProgrammer.kt   | 142 ------------------
- 5 files changed, 252 deletions(-)
+ .../remote/xiaomi/XiaomiRemoteProgrammer.kt   | 141 ------------------
+ 5 files changed, 251 deletions(-)
  delete mode 100644 packages/RemoteButtons/Android.bp
  delete mode 100644 packages/RemoteButtons/AndroidManifest.xml
  delete mode 100644 packages/RemoteButtons/assets/xiaomi_ir.sqlite
@@ -4738,10 +4738,10 @@ index 9af3698..0000000
 -}
 diff --git a/packages/RemoteButtons/src/org/lineageos/remotebuttons/remote/xiaomi/XiaomiRemoteProgrammer.kt b/packages/RemoteButtons/src/org/lineageos/remotebuttons/remote/xiaomi/XiaomiRemoteProgrammer.kt
 deleted file mode 100644
-index a10ae5b..0000000
+index d630e21..0000000
 --- a/packages/RemoteButtons/src/org/lineageos/remotebuttons/remote/xiaomi/XiaomiRemoteProgrammer.kt
 +++ /dev/null
-@@ -1,142 +0,0 @@
+@@ -1,141 +0,0 @@
 -/*
 - * SPDX-FileCopyrightText: The LineageOS Project
 - * SPDX-License-Identifier: Apache-2.0
@@ -4791,11 +4791,10 @@ index a10ae5b..0000000
 -
 -    override suspend fun program(session: GattSession, codeSet: CodeSet) {
 -        val descriptor = requireNotNull(codeSet.rawParameters) { "Code set without descriptor" }
--        val keys =
--            KEY_ORDER.map { (key, type) ->
--                val data = (codeSet.keys[key] as? IrCode.Raw)?.data.orEmpty()
--                block(type, data)
--            }
+-        val keys = KEY_ORDER.map { (key, type) ->
+-            val data = (codeSet.keys[key] as? IrCode.Raw)?.data.orEmpty()
+-            block(type, data)
+-        }
 -        write(session, block(TYPE_PARAM, descriptor), keys)
 -    }
 -

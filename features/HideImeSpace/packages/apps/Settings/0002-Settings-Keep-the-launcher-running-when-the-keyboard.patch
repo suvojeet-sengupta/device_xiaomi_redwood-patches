@@ -1,4 +1,4 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 3e73a7bd9d39e9658f89f227729d9243461d1f19 Mon Sep 17 00:00:00 2001
 From: suvojeet-sengupta <suvojitsengupta21@gmail.com>
 Date: Wed, 2 Dec 2026 10:33:19 +0000
 Subject: [PATCH] Settings: Keep the launcher running when the keyboard bar
@@ -6,12 +6,14 @@ Subject: [PATCH] Settings: Keep the launcher running when the keyboard bar
 
 The overlay no longer touches config_imeDrawsImeNavBar, the value the
 launcher only reads when it creates the taskbar.
+
+Change-Id: I4734d15ac84b17a44cf9eebeb1330c71dff068bb
 ---
  .../gestures/ImeNavBarSpacePreferenceController.java  | 11 -----------
  1 file changed, 11 deletions(-)
 
 diff --git a/src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java b/src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java
-index 2b61d8b62cd..dc00865b969 100644
+index 2b61d8b..dc00865 100644
 --- a/src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java
 +++ b/src/com/android/settings/gestures/ImeNavBarSpacePreferenceController.java
 @@ -4,7 +4,6 @@
@@ -47,5 +49,5 @@ index 2b61d8b62cd..dc00865b969 100644
      }
  
 -- 
-2.56.1
+2.43.0
 
